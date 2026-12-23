@@ -1,0 +1,38 @@
+# Puts the web version online every time something in the app changes.
+name: Web version
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'tests/**', 'tools/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node tools/add-name.mjs
+        env:
+          CHILD_NAME: ${{ secrets.CHILD_NAME }}
+      - run: node tests/check-songs.mjs
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: app
+      - id: deploy
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,7 @@
+node_modules/
+ios/App/App/public/
+ios/DerivedData/
+build/
+*.p8
+*.ipa
+.DS_Store

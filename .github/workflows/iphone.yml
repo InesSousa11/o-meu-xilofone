@@ -1,0 +1,101 @@
+# Builds the real iPhone app on one of GitHub's Macs.
+#
+# "Check" runs by itself and only proves that the app builds. It needs no Apple account.
+# "TestFlight" runs only when started by hand (Actions > iPhone app > Run workflow).
+# It needs these four repository secrets, from the Apple Developer account:
+#   APPLE_TEAM_ID    the team's ID
+#   ASC_KEY_ID       ID of an App Store Connect API key
+#   ASC_ISSUER_ID    issuer ID shown above the list of keys
+#   ASC_KEY_P8       the whole text of the downloaded .p8 key file
+name: iPhone app
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'ios/**', 'tools/**', 'package*.json', 'capacitor.config.json', '.github/workflows/iphone.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name == 'push'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node tools/add-name.mjs
+        env:
+          CHILD_NAME: ${{ secrets.CHILD_NAME }}
+      - run: npm ci
+      - run: npm run check
+      - run: npx cap sync ios
+      - name: Build for the simulator
+        run: |
+          xcodebuild build \
+            -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/derived CODE_SIGNING_ALLOWED=NO
+
+  testflight:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node tools/add-name.mjs
+        env:
+          CHILD_NAME: ${{ secrets.CHILD_NAME }}
+      - run: npm ci
+      - run: npm run check
+      - run: npx cap sync ios
+
+      - name: Build
+        run: |
+          xcodebuild archive \
+            -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/App.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }}
+
+      - name: Sign and send to TestFlight
+        env:
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          umask 077
+          mkdir -p ~/.appstoreconnect/private_keys
+          KEY_FILE=~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8
+          trap 'rm -f "$KEY_FILE"' EXIT
+          printf '%s\n' "$KEY_P8" > "$KEY_FILE"
+
+          cat > build/export.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+          </dict></plist>
+          PLIST
+
+          xcodebuild -exportArchive \
+            -archivePath build/App.xcarchive -exportPath build/ipa \
+            -exportOptionsPlist build/export.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_FILE" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+
+          xcrun altool --upload-app -t ios -f build/ipa/*.ipa \
+            --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"

@@ -1,0 +1,48 @@
+// Checks every song against the bars in config.js.
+// Run from the XiloApp folder:  node tests/check-songs.mjs
+
+import { CONFIG, PAINTS } from '../app/config.js';
+import { SONGS } from '../app/songs.js';
+import { ART } from '../app/art.js';
+
+const bars = CONFIG.bars.map((b) => b.note);
+const problems = [];
+const ids = new Set();
+
+if (bars.length !== 8) problems.push(`config.js has ${bars.length} bars, expected 8`);
+for (const bar of CONFIG.bars) {
+  if (!PAINTS[bar.paint]) problems.push(`bar ${bar.note}: unknown colour ${bar.paint}`);
+}
+
+for (const song of SONGS) {
+  const say = (msg) => problems.push(`${song.title}: ${msg}`);
+  if (ids.has(song.id)) say(`id "${song.id}" is used twice`);
+  ids.add(song.id);
+  if (!ART[song.art]) say(`no drawing called "${song.art}"`);
+  if (!(song.bpm > 40 && song.bpm < 200)) say(`odd speed ${song.bpm}`);
+
+  song.parts.forEach((lines, p) => {
+    const count = lines.flat().length;
+    if (p === 0 && (count < 6 || count > 14)) say(`first part has ${count} notes, aim for 6 to 14`);
+    lines.forEach((line, l) => {
+      const where = `part ${p + 1}, line ${l + 1}`;
+      const beats = line.reduce((sum, n) => sum + n.beats, 0);
+      if (beats % 2 !== 0) say(`${where} lasts ${beats} beats, expected an even number`);
+      line.forEach((n) => {
+        if (!bars.includes(n.note)) say(`${where}: ${n.note} is not on the xylophone`);
+        if (!n.text) say(`${where}: a note has no syllable`);
+      });
+      if (line.at(-1).joins) say(`${where} ends in the middle of a word`);
+    });
+  });
+
+  const notes = song.parts.flat(2);
+  const used = bars.filter((b) => notes.some((n) => n.note === b));
+  console.log(`${song.title}: ${song.parts.length} parts, ${notes.length} notes, uses ${used.join(' ')}`);
+}
+
+if (problems.length) {
+  console.error('\nProblems:\n- ' + problems.join('\n- '));
+  process.exit(1);
+}
+console.log(`\nAll ${SONGS.length} songs fit the xylophone.`);

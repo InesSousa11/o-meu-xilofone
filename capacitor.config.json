@@ -1,0 +1,10 @@
+{
+  "appId": "app.omeuxilofone.ios",
+  "appName": "Xilofone",
+  "webDir": "app",
+  "backgroundColor": "#FFF6E6",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false
+  }
+}

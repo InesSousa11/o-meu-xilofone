@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Xilofone</title>
+  <meta name="description" content="Um xilofone para tocar em família.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFF6E6">
+  <meta name="format-detection" content="telephone=no">
+
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Xilofone">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+
+  <!-- 1. How to install (shown only when opened in the browser) -->
+  <section class="screen scroll" data-name="install" hidden>
+    <div class="page">
+      <img class="app-icon" src="icons/icon-180.png" width="96" height="96" alt="">
+      <h1>Põe o xilofone no teu iPhone</h1>
+      <p class="notice" id="open-in-safari" hidden>Primeiro, abre este link no <strong>Safari</strong>.</p>
+      <ol class="steps">
+        <li><span class="step-icon" data-icon="share"></span>
+          <div><strong>Toca em Partilhar</strong><small>Se não vires este botão, toca primeiro nos três pontinhos.</small></div></li>
+        <li><span class="step-icon" data-icon="add"></span>
+          <div><strong>Escolhe “Adicionar ao ecrã principal”</strong><small>Pode ser preciso descer na lista.</small></div></li>
+        <li><span class="step-icon" data-icon="tick"></span>
+          <div><strong>Toca em Adicionar</strong><small>Se aparecer a opção de abrir como app web, deixa-a ligada.</small></div></li>
+      </ol>
+      <p class="after">Depois, fecha o Safari e desliga o modo silencioso do iPhone. Abram o novo ícone juntas pela primeira vez.</p>
+      <button class="text-button" id="skip-install">Abrir aqui, sem instalar</button>
+    </div>
+  </section>
+
+  <!-- 2. The present -->
+  <section class="screen" data-name="gift" hidden>
+    <div class="snow" id="snow" aria-hidden="true"></div>
+    <div class="gift-stage" id="gift-stage" role="button" tabindex="0" aria-label="Abrir o presente">
+      <p class="gift-hello" id="gift-hello">Feliz Natal!</p>
+      <div class="gift-wrap" id="gift-wrap">
+        <div class="gift-bars" id="gift-bars" aria-hidden="true"></div>
+        <div class="gift-art" id="gift-art"></div>
+        <div class="gift-tag" id="gift-tag"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Home -->
+  <section class="screen" data-name="home" hidden>
+    <header class="home-head">
+      <h1 id="home-title">O Meu Xilofone</h1>
+      <button class="corner hold" id="open-settings" aria-label="Definições, manter premido" data-icon="gear"></button>
+    </header>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <!-- 4. Free play -->
+  <section class="screen" data-name="free" hidden>
+    <button class="corner hold" data-go-home aria-label="Voltar, manter premido" data-icon="home"></button>
+    <div class="free" id="free"></div>
+  </section>
+
+  <!-- 5a. Song: listen or play -->
+  <section class="screen" data-name="intro" hidden>
+    <button class="corner" id="intro-home" aria-label="Voltar" data-icon="home"></button>
+    <div class="intro">
+      <div class="disc" id="intro-art"></div>
+      <h2 id="intro-title"></h2>
+      <div class="choices">
+        <button class="choice listen" id="listen"><span data-icon="ear"></span>Ouvir</button>
+        <button class="choice play" id="play"><span data-icon="mallet"></span>Tocar</button>
+      </div>
+      <p class="hint">Bate na cor do ecrã, no xilofone. Depois toca no ecrã para ver a cor seguinte.
+        <strong id="colour-hint">As cores não são iguais às do teu xilofone? Muda-as na roda dentada do ecrã inicial.</strong></p>
+    </div>
+  </section>
+
+  <!-- 5b. Song: playing -->
+  <section class="screen" data-name="song" hidden>
+    <div class="stage" id="stage">
+      <p class="words" id="words" aria-live="off"></p>
+      <div class="middle">
+        <div class="ring" id="ring"></div>
+        <div class="disc" id="stage-art"></div>
+      </div>
+      <div class="strip" id="strip"></div>
+    </div>
+    <button class="corner hold on-colour" data-go-home aria-label="Voltar, manter premido" data-icon="home"></button>
+  </section>
+
+  <!-- 5c. Well done -->
+  <section class="screen" data-name="done" hidden>
+    <div class="confetti" id="confetti" aria-hidden="true"></div>
+    <button class="corner" id="done-home" aria-label="Voltar" data-icon="home"></button>
+    <div class="intro">
+      <div class="disc dance" id="done-art"></div>
+      <div class="choices" id="done-choices">
+        <button class="choice listen" id="again"><span data-icon="again"></span>Outra vez</button>
+        <button class="choice play" id="next"><span data-icon="next"></span>Continuar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Mum's corner -->
+  <section class="screen scroll" data-name="settings" hidden>
+    <div class="page">
+      <button class="corner" id="settings-home" aria-label="Voltar" data-icon="home"></button>
+      <h1>Cantinho dos crescidos</h1>
+
+      <div class="row picker">
+        <span><strong>As cores do teu xilofone</strong>
+        <small>Olha para o xilofone a sério e escolhe a cor de cada lâmina, da maior para a mais pequena.</small></span>
+        <div class="picker-bars" id="picker-bars"></div>
+        <div class="swatches" id="swatches"></div>
+        <button class="text-button" id="reset-paints">Voltar às cores iniciais</button>
+      </div>
+
+      <label class="row">
+        <span><strong>A app também toca a nota</strong><small>Desliga para se ouvir só o xilofone a sério.</small></span>
+        <input type="checkbox" id="sound" role="switch">
+      </label>
+
+      <button class="row" id="replay-gift">
+        <span><strong>Ver o presente outra vez</strong></span>
+      </button>
+
+      <div class="row tip">
+        <span><strong>Para não sair da app sem querer</strong>
+        <small>No iPhone, abre Definições, Acessibilidade, Acesso guiado e liga-o. Depois, com esta app aberta, carrega três vezes no botão lateral. Para sair, carrega outra vez três vezes.</small></span>
+      </div>
+
+      <div class="row tip">
+        <span><strong>Como tocar em conjunto</strong>
+        <small>Começa por tocar tu e deixa-a imitar. Aponta para a lâmina e diz o nome da cor. Não há notas erradas.</small></span>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+  <noscript>Esta app precisa de JavaScript.</noscript>
+</body>
+</html>
