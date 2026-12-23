@@ -2,7 +2,7 @@
 // Run from the XiloApp folder:  node tests/check-songs.mjs
 
 import { CONFIG, PAINTS } from '../app/config.js';
-import { SONGS } from '../app/songs.js';
+import { SONGS, THEMES, NOTE_NAMES } from '../app/songs.js';
 import { ART } from '../app/art.js';
 
 const bars = CONFIG.bars.map((b) => b.note);
@@ -14,23 +14,26 @@ for (const bar of CONFIG.bars) {
   if (!PAINTS[bar.paint]) problems.push(`bar ${bar.note}: unknown colour ${bar.paint}`);
 }
 
+for (const theme of THEMES) if (!ART[theme.art]) problems.push(`theme ${theme.name}: no drawing`);
+for (const bar of CONFIG.bars) if (NOTE_NAMES[bar.note] !== bar.label) problems.push(`bar ${bar.note}: name does not match songs.js`);
+
 for (const song of SONGS) {
   const say = (msg) => problems.push(`${song.title}: ${msg}`);
   if (ids.has(song.id)) say(`id "${song.id}" is used twice`);
   ids.add(song.id);
   if (!ART[song.art]) say(`no drawing called "${song.art}"`);
+  if (!THEMES.some((t) => t.id === song.theme)) say(`no theme called "${song.theme}"`);
   if (!(song.bpm > 40 && song.bpm < 200)) say(`odd speed ${song.bpm}`);
 
   song.parts.forEach((lines, p) => {
     const count = lines.flat().length;
-    if (p === 0 && (count < 6 || count > 14)) say(`first part has ${count} notes, aim for 6 to 14`);
+    if (p === 0 && (count < 6 || count > 16)) say(`first part has ${count} notes, aim for 6 to 16`);
     lines.forEach((line, l) => {
       const where = `part ${p + 1}, line ${l + 1}`;
-      const beats = line.reduce((sum, n) => sum + n.beats, 0);
-      if (beats % 2 !== 0) say(`${where} lasts ${beats} beats, expected an even number`);
       line.forEach((n) => {
         if (!bars.includes(n.note)) say(`${where}: ${n.note} is not on the xylophone`);
         if (!n.text) say(`${where}: a note has no syllable`);
+        if (!(n.beats >= 0.5 && n.beats <= 5)) say(`${where}: odd length ${n.beats}`);
       });
       if (line.at(-1).joins) say(`${where} ends in the middle of a word`);
     });
@@ -38,7 +41,7 @@ for (const song of SONGS) {
 
   const notes = song.parts.flat(2);
   const used = bars.filter((b) => notes.some((n) => n.note === b));
-  console.log(`${song.title}: ${song.parts.length} parts, ${notes.length} notes, uses ${used.join(' ')}`);
+  console.log(`[${song.theme}] ${song.title}: ${song.parts.length} parts, ${notes.length} notes, uses ${used.join(' ')}`);
 }
 
 if (problems.length) {

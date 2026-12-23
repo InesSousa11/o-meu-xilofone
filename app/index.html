@@ -58,20 +58,55 @@
   <section class="screen" data-name="home" hidden>
     <header class="home-head">
       <h1 id="home-title">O Meu Xilofone</h1>
-      <button class="corner hold" id="open-settings" aria-label="Definições, manter premido" data-icon="gear"></button>
+      <button class="corner" id="open-settings" aria-label="Definições" data-icon="gear"></button>
     </header>
-    <div class="cards" id="cards"></div>
+    <button class="card free-card" id="open-free" aria-label="Tocar à vontade"><div class="mini" id="mini"></div></button>
+    <nav class="tabs" id="tabs" aria-label="Temas"></nav>
+    <div class="cards scroll" id="cards"></div>
+    <p class="mine-hint" id="mine-hint" hidden>Toca uma música no xilofone e guarda-a aqui.</p>
   </section>
 
   <!-- 4. Free play -->
   <section class="screen" data-name="free" hidden>
-    <button class="corner hold" data-go-home aria-label="Voltar, manter premido" data-icon="home"></button>
+    <button class="corner" data-go-home aria-label="Voltar" data-icon="home"></button>
     <div class="free" id="free"></div>
+  </section>
+
+  <!-- 4b. Making a song -->
+  <section class="screen" data-name="create" hidden>
+    <button class="corner" data-go-home aria-label="Voltar" data-icon="home"></button>
+    <div class="take">
+      <p id="take-hint">Toca a tua música</p>
+      <div class="take-notes" id="take-notes"></div>
+    </div>
+    <div class="take-tools">
+      <button id="take-clear"><span data-icon="trash"></span>Limpar</button>
+      <button id="take-undo"><span data-icon="undo"></span>Desfazer</button>
+      <button id="take-listen"><span data-icon="listen"></span>Ouvir</button>
+      <button id="take-save" class="main"><span data-icon="tick"></span>Guardar</button>
+    </div>
+    <div class="free" id="create-bars"></div>
+  </section>
+
+  <!-- 4c. Saving it -->
+  <section class="screen scroll" data-name="save" hidden>
+    <div class="page">
+      <button class="corner" id="save-back" aria-label="Voltar" data-icon="back"></button>
+      <h1>Guardar a música</h1>
+      <label class="field">Nome
+        <input type="text" id="song-name" maxlength="40" autocomplete="off" enterkeyhint="done">
+      </label>
+      <div class="field">Desenho
+        <div class="pictures" id="pictures"></div>
+      </div>
+      <button class="big-button" id="save-song">Guardar</button>
+    </div>
   </section>
 
   <!-- 5a. Song: listen or play -->
   <section class="screen" data-name="intro" hidden>
-    <button class="corner" id="intro-home" aria-label="Voltar" data-icon="home"></button>
+    <button class="corner" data-go-home aria-label="Voltar" data-icon="home"></button>
+    <button class="corner right" id="delete-song" aria-label="Apagar esta música" data-icon="trash" hidden></button>
     <div class="intro">
       <div class="disc" id="intro-art"></div>
       <h2 id="intro-title"></h2>
@@ -94,13 +129,13 @@
       </div>
       <div class="strip" id="strip"></div>
     </div>
-    <button class="corner hold on-colour" data-go-home aria-label="Voltar, manter premido" data-icon="home"></button>
+    <button class="corner on-colour" data-go-home aria-label="Voltar" data-icon="home"></button>
   </section>
 
   <!-- 5c. Well done -->
   <section class="screen" data-name="done" hidden>
     <div class="confetti" id="confetti" aria-hidden="true"></div>
-    <button class="corner" id="done-home" aria-label="Voltar" data-icon="home"></button>
+    <button class="corner" data-go-home aria-label="Voltar" data-icon="home"></button>
     <div class="intro">
       <div class="disc dance" id="done-art"></div>
       <div class="choices" id="done-choices">
@@ -113,7 +148,7 @@
   <!-- 6. Mum's corner -->
   <section class="screen scroll" data-name="settings" hidden>
     <div class="page">
-      <button class="corner" id="settings-home" aria-label="Voltar" data-icon="home"></button>
+      <button class="corner" data-go-home aria-label="Voltar" data-icon="home"></button>
       <h1>Cantinho dos crescidos</h1>
 
       <div class="row picker">
@@ -142,6 +177,8 @@
         <span><strong>Como tocar em conjunto</strong>
         <small>Começa por tocar tu e deixa-a imitar. Aponta para a lâmina e diz o nome da cor. Não há notas erradas.</small></span>
       </div>
+
+      <p class="version" id="version"></p>
     </div>
   </section>
 

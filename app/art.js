@@ -90,6 +90,113 @@ export const ART = {
     ${eyes(84, 116, 98)}
     <circle cx="70" cy="112" r="8" fill="#F2853A" opacity=".75"/><circle cx="130" cy="112" r="8" fill="#F2853A" opacity=".75"/>
     ${smile(100, 112)}`),
+
+  bread: svg(`
+    <path d="M30 96 C14 92 12 58 40 54 C48 36 76 34 86 44 C100 32 128 34 136 48 C160 40 184 62 176 84 C174 92 170 96 166 97 L164 158 Q163 168 152 168 L48 168 Q37 168 36 158Z" fill="#C97C33"/>
+    <path d="M42 92 C28 86 28 66 46 65 C54 48 76 48 88 56 C100 46 122 47 132 59 C150 54 168 66 164 82 C163 88 158 91 154 92 L152 150 Q152 157 145 157 L56 157 Q48 157 48 150Z" fill="#F4C67E"/>
+    ${eyes(82, 118, 106)}
+    <circle cx="68" cy="120" r="8" fill="#EE9557" opacity=".7"/><circle cx="132" cy="120" r="8" fill="#EE9557" opacity=".7"/>
+    ${smile(100, 121)}`),
+
+  bus: svg(`
+    <rect x="14" y="46" width="172" height="106" rx="24" fill="#E5383B"/>
+    <path d="M14 116 H186 V130 Q186 152 164 152 H36 Q14 152 14 130Z" fill="#B7222C"/>
+    <rect x="28" y="62" width="40" height="38" rx="9" fill="#D5F0FB"/><rect x="78" y="62" width="40" height="38" rx="9" fill="#D5F0FB"/>
+    <path d="M128 71 Q128 62 137 62 H158 Q174 62 174 78 V100 H128Z" fill="#D5F0FB"/>
+    <circle cx="48" cy="86" r="11" fill="#F9C9A0"/><path d="M37 84 C37 70 59 70 59 84 C52 79 44 79 37 84Z" fill="#6B4027"/>
+    <circle cx="98" cy="86" r="11" fill="#D99A6C"/><path d="M87 84 C87 70 109 70 109 84 C102 79 94 79 87 84Z" fill="#3B2A22"/>
+    <circle cx="176" cy="122" r="7" fill="#FFE08A"/>
+    <circle cx="54" cy="152" r="21" fill="${INK}"/><circle cx="54" cy="152" r="9" fill="#E9DCC6"/>
+    <circle cx="144" cy="152" r="21" fill="${INK}"/><circle cx="144" cy="152" r="9" fill="#E9DCC6"/>`),
+
+  sun: svg(`
+    <g fill="#F78321">${[0, 30, 60, 90, 120, 150].map((a) => `<rect x="91" y="8" width="18" height="184" rx="9" transform="rotate(${a} 100 100)"/>`).join('')}</g>
+    <circle cx="100" cy="100" r="58" fill="#FFCE1F"/>
+    ${eyes(82, 118, 94, 6.5)}
+    <circle cx="67" cy="110" r="9" fill="#FF9E5E" opacity=".8"/><circle cx="133" cy="110" r="9" fill="#FF9E5E" opacity=".8"/>
+    ${smile(100, 110)}`),
+
+  boat: svg(`
+    <rect x="95" y="22" width="8" height="106" rx="4" fill="#8A5433"/>
+    <path d="M108 30 C148 54 162 86 164 112 H108Z" fill="#FFFDF8"/><path d="M90 46 C64 66 52 90 48 112 H90Z" fill="#FFCE1F"/>
+    <path d="M22 124 H178 C172 156 150 172 128 172 H72 C50 172 28 156 22 124Z" fill="#E5383B"/>
+    <path d="M22 124 H178 L175 136 H25Z" fill="#B7222C"/>
+    <path d="M8 164 Q26 150 44 164 T80 164 T116 164 T152 164 T192 164 L192 180 Q192 192 180 192 L20 192 Q8 192 8 180Z" fill="#5BBCE4"/>
+    <path d="M30 180 Q40 172 50 180 M92 182 Q102 174 112 182 M148 179 Q158 171 168 179" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/>`),
+
+  santa: svg(`
+    <path d="M38 96 C32 150 62 188 100 188 C138 188 168 150 162 96Z" fill="#fff"/>
+    <path d="M52 92 C50 128 72 146 100 146 C128 146 150 128 148 92Z" fill="#F9C9A0"/>
+    <path d="M44 84 C46 40 82 14 118 18 C150 22 172 44 176 72 C162 58 150 56 142 60 C150 68 154 76 156 84Z" fill="#D92F3A"/>
+    <circle cx="176" cy="82" r="14" fill="#fff"/>
+    <rect x="34" y="74" width="132" height="26" rx="13" fill="#fff"/>
+    <path d="M100 126 C84 114 60 124 58 140 C74 146 90 142 100 132 C110 142 126 146 142 140 C140 124 116 114 100 126Z" fill="#fff"/>
+    ${eyes(80, 120, 113)}
+    <circle cx="100" cy="123" r="8" fill="#EE8A6E"/>
+    <circle cx="66" cy="126" r="7" fill="#F29A86" opacity=".7"/><circle cx="134" cy="126" r="7" fill="#F29A86" opacity=".7"/>
+    <path d="M91 149 Q100 158 109 149" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>`),
+
+  sheep: svg(`
+    <rect x="62" y="146" width="15" height="38" rx="7" fill="#5E4A3E"/><rect x="123" y="146" width="15" height="38" rx="7" fill="#5E4A3E"/>
+    <g fill="#FFFDF8"><circle cx="58" cy="106" r="30"/><circle cx="142" cy="106" r="30"/><circle cx="66" cy="136" r="28"/><circle cx="134" cy="136" r="28"/><circle cx="100" cy="142" r="32"/><circle cx="76" cy="72" r="28"/><circle cx="124" cy="72" r="28"/><circle cx="100" cy="60" r="28"/><circle cx="100" cy="104" r="42"/></g>
+    <path d="M62 84 C46 78 34 86 32 98 C46 104 58 100 66 94Z" fill="#5E4A3E"/><path d="M138 84 C154 78 166 86 168 98 C154 104 142 100 134 94Z" fill="#5E4A3E"/>
+    <path d="M100 66 C124 66 134 82 132 102 C130 122 116 134 100 134 C84 134 70 122 68 102 C66 82 76 66 100 66Z" fill="#7A6152"/>
+    <circle cx="86" cy="98" r="8" fill="#fff"/><circle cx="114" cy="98" r="8" fill="#fff"/><circle cx="87" cy="99" r="4.500" fill="${INK}"/><circle cx="113" cy="99" r="4.500" fill="${INK}"/>
+    <path d="M91 116 Q100 124 109 116" fill="none" stroke="#FFFDF8" stroke-width="4.500" stroke-linecap="round"/>`),
+
+  angel: svg(`
+    <ellipse cx="100" cy="24" rx="28" ry="9" fill="none" stroke="#F6B92B" stroke-width="7"/>
+    <path d="M78 112 C46 78 14 84 12 104 C10 124 22 130 28 130 C26 144 50 152 78 136Z" fill="#fff"/>
+    <path d="M122 112 C154 78 186 84 188 104 C190 124 178 130 172 130 C174 144 150 152 122 136Z" fill="#fff"/>
+    <path d="M100 96 C122 96 130 112 136 138 L148 180 Q150 188 141 188 H59 Q50 188 52 180 L64 138 C70 112 78 96 100 96Z" fill="#8EC5F0"/>
+    <path d="M53 174 L147 174 L148 180 Q150 188 141 188 H59 Q50 188 52 180Z" fill="#F6B92B"/>
+    <circle cx="100" cy="72" r="34" fill="#F9C9A0"/>
+    <path d="M66 74 C62 44 82 34 100 34 C118 34 138 44 134 74 C128 60 116 54 104 54 C88 54 74 60 66 74Z" fill="#C97C33"/>
+    ${eyes(88, 112, 76, 5)}
+    <circle cx="78" cy="87" r="6" fill="#F29A86" opacity=".7"/><circle cx="122" cy="87" r="6" fill="#F29A86" opacity=".7"/>
+    ${smile(100, 88, 9)}`),
+
+  tree: svg(`
+    <rect x="86" y="158" width="28" height="30" rx="6" fill="#8A5433"/>
+    <path d="M100 82 L164 154 Q170 164 158 164 H42 Q30 164 36 154Z" fill="#2C8A44"/>
+    <path d="M100 52 L150 114 Q156 123 145 123 H55 Q44 123 50 114Z" fill="#3DAA4F"/>
+    <path d="M100 24 L135 72 Q140 80 130 80 H70 Q60 80 65 72Z" fill="#55BF66"/>
+    <path d="M100 4 L107 19 L123 21 L111 32 L114 48 L100 40 L86 48 L89 32 L77 21 L93 19Z" fill="#FFCE1F"/>
+    <circle cx="84" cy="70" r="7" fill="#E5383B"/><circle cx="70" cy="110" r="7" fill="#4CC3EE"/><circle cx="132" cy="108" r="7" fill="#F277A8"/><circle cx="58" cy="150" r="8" fill="#FFCE1F"/><circle cx="142" cy="150" r="8" fill="#E5383B"/>
+    ${eyes(84, 116, 134, 5.5)}${smile(100, 144, 10)}`),
+
+  rainbow: svg(`
+    <g fill="none" stroke-width="15"><path d="M22 150 A78 78 0 0 1 178 150" stroke="#E5383B"/><path d="M37 150 A63 63 0 0 1 163 150" stroke="#F78321"/><path d="M52 150 A48 48 0 0 1 148 150" stroke="#FFCE1F"/><path d="M67 150 A33 33 0 0 1 133 150" stroke="#3DAA4F"/><path d="M82 150 A18 18 0 0 1 118 150" stroke="#4CC3EE"/></g>
+    <path d="M12 166 C2 150 18 134 34 140 C40 122 68 124 72 142 C88 140 92 164 76 168 H20 C16 168 14 168 12 166Z" fill="#fff"/>
+    <path d="M124 166 C114 150 130 134 146 140 C152 122 180 124 184 142 C200 140 204 164 188 168 H132 C128 168 126 168 124 166Z" fill="#fff"/>
+    ${eyes(38, 58, 150, 4.5)}<path d="M43 157 Q48 162 53 157" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linecap="round"/>`),
+
+  trumpet: svg(`
+    <g transform="rotate(-18 100 100)">
+      <path d="M52 126 H112 Q132 126 132 108 Q132 92 112 92" fill="none" stroke="#DB9A14" stroke-width="13" stroke-linecap="round"/>
+      <path d="M52 126 Q34 126 34 109 Q34 92 52 92" fill="none" stroke="#DB9A14" stroke-width="13" stroke-linecap="round"/>
+      <rect x="4" y="82" width="140" height="20" rx="8" fill="#F6B92B"/>
+      <path d="M138 80 C158 78 170 64 178 48 Q186 44 188 54 V130 Q186 140 178 136 C170 120 158 106 138 104Z" fill="#F6B92B"/>
+      <ellipse cx="183" cy="92" rx="8" ry="44" fill="#FFE08A"/>
+      <rect x="0" y="76" width="11" height="32" rx="5" fill="#DB9A14"/>
+      <g fill="#FFE08A"><rect x="64" y="60" width="13" height="50" rx="5"/><rect x="84" y="60" width="13" height="50" rx="5"/><rect x="104" y="60" width="13" height="50" rx="5"/></g>
+      <g fill="#DB9A14"><rect x="61" y="52" width="19" height="11" rx="5"/><rect x="81" y="52" width="19" height="11" rx="5"/><rect x="101" y="52" width="19" height="11" rx="5"/></g>
+    </g>
+    <path d="M160 160 V184 M160 160 L178 155 V178" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="154" cy="184" rx="8" ry="6" fill="${INK}"/><ellipse cx="172" cy="179" rx="8" ry="6" fill="${INK}"/>`),
+
+  moon: svg(`
+    <path d="M124 20 C76 16 36 52 36 100 C36 148 76 184 124 180 C144 178 158 168 166 156 C124 160 96 134 96 100 C96 66 122 42 160 44 C150 30 138 22 124 20Z" fill="#FFE08A"/>
+    <path d="M56 98 Q63 105 70 98 M84 104 Q90 110 96 105" fill="none" stroke="${INK}" stroke-width="4.500" stroke-linecap="round"/>
+    <circle cx="58" cy="116" r="8" fill="#F6A85B" opacity=".7"/>
+    <path d="M70 124 Q79 132 89 126" fill="none" stroke="${INK}" stroke-width="4.500" stroke-linecap="round"/>
+    <g fill="#FFE99A"><circle cx="140" cy="84" r="7"/><circle cx="172" cy="112" r="5"/><circle cx="146" cy="128" r="4"/><circle cx="182" cy="72" r="4"/></g>`),
+
+  heart: svg(`
+    <path d="M100 172 C40 132 20 100 24 70 C28 40 64 26 88 44 C94 48 98 54 100 60 C102 54 106 48 112 44 C136 26 172 40 176 70 C180 100 160 132 100 172Z" fill="#F0588F"/>
+    <path d="M44 76 C44 60 54 52 66 52" fill="none" stroke="#FFB3D0" stroke-width="9" stroke-linecap="round"/>
+    ${eyes(80, 120, 90)}
+    <circle cx="65" cy="104" r="8" fill="#FF9CC0"/><circle cx="135" cy="104" r="8" fill="#FF9CC0"/>
+    ${smile(100, 106)}`),
 };
 
 const line = (d, w = 8) =>
@@ -104,6 +211,12 @@ export const ICONS = {
   next: svg(line('M16 50 H82 M56 22 L84 50 L56 78', 11), '0 0 100 100'),
   share: svg(line('M50 62 V12 M32 29 L50 11 L68 29', 7) + line('M34 42 H22 V88 H78 V42 H66', 7), '0 0 100 100'),
   add: svg(`<rect x="14" y="14" width="72" height="72" rx="18" fill="none" stroke="currentColor" stroke-width="7"/>` + line('M50 34 V66 M34 50 H66', 7), '0 0 100 100'),
+  back: svg(line('M84 50 H18 M44 22 L16 50 L44 78', 11), '0 0 100 100'),
+  plus: svg(line('M50 16 V84 M16 50 H84', 14), '0 0 100 100'),
+  listen: svg(`<path d="M30 18 L82 50 L30 82Z" fill="currentColor" stroke="currentColor" stroke-width="10" stroke-linejoin="round"/>`, '0 0 100 100'),
+  stop: svg(`<rect x="22" y="22" width="56" height="56" rx="12" fill="currentColor"/>`, '0 0 100 100'),
+  undo: svg(line('M34 20 L12 50 L34 80 H80 Q90 80 90 70 V30 Q90 20 80 20Z', 8) + line('M46 38 L70 62 M70 38 L46 62', 8), '0 0 100 100'),
+  trash: svg(line('M16 28 H84 M38 28 V16 H62 V28 M26 28 L31 86 H69 L74 28 M43 44 V70 M57 44 V70', 8), '0 0 100 100'),
   tick: svg(line('M20 54 L42 76 L82 28', 11), '0 0 100 100'),
 };
 

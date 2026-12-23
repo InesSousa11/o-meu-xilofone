@@ -1,5 +1,5 @@
 import { CONFIG, PAINTS } from './config.js';
-import { SONGS } from './songs.js';
+import { SONGS, THEMES, NOTE_NAMES } from './songs.js';
 import { ART, ICONS, GIFT } from './art.js';
 import { wakeAudio, sleepAudio, playNote, playRun } from './audio.js';
 
@@ -8,7 +8,8 @@ const BARS = CONFIG.bars.map((bar, index) => ({ ...bar, index, ...PAINTS[bar.pai
 const BAR = new Map(BARS.map((bar) => [bar.note, bar]));
 const CREAM = '#FFF6E6';
 const PINE = '#17493B';
-const HOLD_MS = 2000;
+const PAPER = '#FFFDF8';
+const VERSION = 2;
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const store = {
@@ -23,18 +24,41 @@ let soundOn = store.get('sound') !== 'off';
 
 // ---------- Screens ----------
 
-function paint(color) {
-  document.documentElement.style.backgroundColor = color;
+const isRealApp = Boolean(window.Capacitor?.isNativePlatform?.()); // the App Store version
+const onHomeScreen = navigator.standalone === true
+  || window.matchMedia('(display-mode: standalone)').matches
+  || window.matchMedia('(display-mode: fullscreen)').matches;
+
+let painted = [CREAM, CREAM];
+let gap = 0; // height of the strip at the bottom that iOS doesn't let the app draw on
+
+// `below` colours that strip, so that it looks like part of the screen.
+function paint(color, below = color) {
+  painted = [color, below];
+  document.documentElement.style.backgroundColor = gap ? below : color;
+  document.body.style.backgroundColor = color;
   $('meta[name="theme-color"]').content = color;
 }
 
-function show(screen, color = CREAM) {
-  stopListening();
+// iOS 26 can give a home screen app less height than the screen really has
+// (WebKit bug 301108). Everything is laid out inside the height we really got.
+function fit() {
+  const upright = window.innerHeight > window.innerWidth;
+  const missing = onHomeScreen && upright ? screen.height - document.body.getBoundingClientRect().height : 0;
+  gap = missing > 0 && missing < 130 ? Math.round(missing) : 0;
+  document.documentElement.style.setProperty('--gap', `${gap}px`);
+  document.documentElement.classList.toggle('on-home-screen', onHomeScreen);
+  paint(...painted);
+}
+
+function show(screen, color = CREAM, below = color) {
+  stopTimer();
   for (const el of document.querySelectorAll('.screen')) el.hidden = el.dataset.name !== screen;
+  $('#toast').hidden = true;
   current = screen;
   shownAt = performance.now();
-  paint(color);
-  if (screen === 'song' || screen === 'free') keepAwake();
+  paint(color, below);
+  if (['song', 'free', 'create'].includes(screen)) keepAwake();
   else letSleep();
 }
 
@@ -58,26 +82,6 @@ function onTap(el, action, guard = 350) {
     startedHere = false;
   });
   el.addEventListener('click', (e) => { if (e.detail === 0) go(); }); // keyboard, VoiceOver
-}
-
-// For grown-ups: only works when held for two seconds.
-function onHold(el, action) {
-  let timer = 0;
-  const stop = () => { clearTimeout(timer); timer = 0; el.classList.remove('holding'); };
-  el.addEventListener('pointerdown', (e) => {
-    e.stopPropagation();
-    stop();
-    el.classList.add('holding');
-    timer = setTimeout(() => { stop(); action(); }, HOLD_MS);
-  });
-  el.addEventListener('pointermove', (e) => { if (timer && !inside(el, e)) stop(); });
-  el.addEventListener('pointercancel', stop);
-  el.addEventListener('pointerup', () => {
-    if (!timer) return;
-    stop();
-    toast('Mantém o dedo aqui 2 segundos');
-  });
-  el.addEventListener('click', (e) => { if (e.detail === 0) action(); });
 }
 
 let toastTimer = 0;
@@ -194,48 +198,80 @@ function showSettings() {
   showPicked();
   show('settings');
   $('[data-name="settings"]').scrollTop = 0;
+  $('#version').textContent = `Versão ${VERSION} · ${screen.width}×${screen.height} · ${Math.round(document.body.getBoundingClientRect().height)}`;
 }
 
 // ---------- Home ----------
 
 const TINTS = {
-  duck: '#C9E9F6', balloon: '#FFDFB5', star: '#35477F',
-  cow: '#CDE7BF', guitar: '#F9D3C6', bell: '#D9D0F0',
+  duck: '#C9E9F6', balloon: '#FFDFB5', star: '#35477F', cow: '#CDE7BF', guitar: '#F9D3C6', bell: '#D9D0F0',
+  bread: '#FBE3C0', bus: '#CFE6F5', sun: '#CBEAF7', boat: '#D3ECD9', santa: '#CFE7D6', sheep: '#CDE7BF',
+  angel: '#F8DCE6', tree: '#F6D9D3', rainbow: '#CFE9F8', trumpet: '#E3D8F3', moon: '#35477F', heart: '#FCDCE7',
 };
+const NIGHT = ['star', 'moon'];
+
+let theme = THEMES.some((t) => t.id === store.get('theme')) ? store.get('theme')
+  : (new Date().getMonth() === 11 ? 'xmas' : 'kids');
+
+function makeCard(art, text, action) {
+  const card = document.createElement('button');
+  card.className = `card ${NIGHT.includes(art) ? 'night' : ''}`;
+  card.style.background = TINTS[art] || '#F3E3C8';
+  const picture = document.createElement('div');
+  picture.className = 'card-art';
+  picture.innerHTML = ART[art];
+  const title = document.createElement('span');
+  title.textContent = text;
+  card.append(picture, title);
+  onTap(card, action);
+  return card;
+}
+
+function showCards() {
+  const cards = [...SONGS, ...mySongs].filter((s) => s.theme === theme).map((s) => {
+    const card = makeCard(s.art, s.title, () => openSong(s));
+    card.dataset.song = s.id;
+    return card;
+  });
+  if (theme === 'mine') {
+    const make = makeCard('heart', 'Criar música', showCreate);
+    make.classList.add('make-card');
+    make.id = 'make-song';
+    make.querySelector('.card-art').innerHTML = ICONS.plus;
+    cards.unshift(make);
+  }
+  $('#cards').replaceChildren(...cards);
+  $('#cards').scrollTop = 0;
+  $('#mine-hint').hidden = !(theme === 'mine' && !mySongs.length);
+  for (const tab of $('#tabs').children) tab.setAttribute('aria-pressed', tab.dataset.theme === theme);
+}
+
+function pickTheme(id) {
+  theme = id;
+  store.set('theme', id);
+  showCards();
+}
 
 function buildHome() {
   if (name) $('#home-title').textContent = `O xilofone da ${name}`;
-
-  const free = document.createElement('button');
-  free.className = 'card free-card';
-  free.setAttribute('aria-label', 'Tocar à vontade');
-  const mini = document.createElement('div');
-  mini.className = 'mini';
-  buildBars(mini);
-  free.append(mini);
-  onTap(free, () => show('free'));
-
-  const songs = SONGS.map((song) => {
-    const card = document.createElement('button');
-    card.className = `card ${song.art === 'star' ? 'night' : ''}`;
-    card.style.background = TINTS[song.art] || '#F3E3C8';
-    const art = document.createElement('div');
-    art.className = 'card-art';
-    art.innerHTML = ART[song.art];
-    const title = document.createElement('span');
-    title.textContent = song.title;
-    card.append(art, title);
-    onTap(card, () => openSong(song));
-    return card;
-  });
-
-  $('#cards').replaceChildren(free, ...songs);
+  buildBars($('#mini'));
+  onTap($('#open-free'), () => show('free'));
+  $('#tabs').replaceChildren(...THEMES.map((t) => {
+    const tab = document.createElement('button');
+    tab.className = 'tab';
+    tab.dataset.theme = t.id;
+    const picture = document.createElement('i');
+    picture.innerHTML = ART[t.art];
+    tab.append(picture, t.name);
+    onTap(tab, () => pickTheme(t.id));
+    return tab;
+  }));
+  showCards();
 }
 
-// ---------- Free play ----------
+// ---------- A xylophone that can be played ----------
 
-function buildFree() {
-  const area = $('#free');
+function makePlayable(area, onNote = () => {}) {
   buildBars(area, { labels: true });
   const bars = [...area.children];
   const fingers = new Map(); // finger -> bar it is on
@@ -247,11 +283,9 @@ function buildFree() {
 
   const hit = (index, x, y) => {
     playNote(BARS[index].note);
-    animate(bars[index], [
-      { transform: 'scale(1)' }, { transform: 'scale(1.06, .97)' },
-      { transform: 'scale(.98, 1.01)' }, { transform: 'scale(1)' },
-    ], { duration: 320, easing: 'ease-out' });
+    wobble(bars[index]);
     sparkle(area, BARS[index].color, x, y);
+    onNote(BARS[index].note);
   };
 
   area.addEventListener('pointerdown', (e) => {
@@ -269,6 +303,13 @@ function buildFree() {
   const lift = (e) => fingers.delete(e.pointerId);
   area.addEventListener('pointerup', lift);
   area.addEventListener('pointercancel', lift);
+}
+
+function wobble(bar) {
+  animate(bar, [
+    { transform: 'scale(1)' }, { transform: 'scale(1.06, .97)' },
+    { transform: 'scale(.98, 1.01)' }, { transform: 'scale(1)' },
+  ], { duration: 320, easing: 'ease-out' });
 }
 
 let sparkles = 0;
@@ -291,6 +332,157 @@ function sparkle(area, color, x, y) {
   if (run) run.onfinish = done; else done();
 }
 
+// ---------- Making a song ----------
+
+const MAX_NOTES = 200;
+const PICTURES = ['heart', 'star', 'duck', 'balloon', 'cow', 'sun', 'moon', 'boat', 'tree', 'rainbow', 'sheep', 'bus'];
+
+let mySongs = [];      // songs made in the app
+let take = [];         // the one being made: [note, seconds until the next one]
+let takeAt = 0;        // when its last note was played
+let takePicture = PICTURES[0];
+
+// Saved songs become normal songs: lines of up to 8 notes, parts of up to 16.
+function fromSaved({ id, title, art, notes: saved }) {
+  const all = saved.map(([note, seconds]) => ({ note, beats: seconds, text: NOTE_NAMES[note], joins: false }));
+  const lines = [];
+  for (let i = 0; i < all.length; i += 8) lines.push(all.slice(i, i + 8));
+  const parts = [];
+  for (let i = 0; i < lines.length; i += 2) parts.push(lines.slice(i, i + 2));
+  return { id, title, art, theme: 'mine', bpm: 60, parts, saved: { id, title, art, notes: saved } };
+}
+
+function loadMySongs() {
+  try {
+    const list = JSON.parse(store.get('my-songs'));
+    const good = (x) => x && typeof x.id === 'string' && typeof x.title === 'string' && Object.hasOwn(ART, x.art)
+      && Array.isArray(x.notes) && x.notes.length > 0 && x.notes.every(([n, t]) => BAR.has(n) && t > 0 && t < 10);
+    if (Array.isArray(list)) mySongs = list.filter(good).map(fromSaved);
+  } catch { /* nothing saved yet */ }
+}
+
+function storeMySongs(list) {
+  const text = JSON.stringify(list.map((s) => s.saved));
+  store.set('my-songs', text);
+  if (store.get('my-songs') !== text) return false; // the phone refused to keep it
+  mySongs = list;
+  return true;
+}
+
+function showCreate() {
+  show('create');
+  showTake();
+}
+
+function showTake() {
+  $('#take-notes').replaceChildren(...take.map(([note]) => {
+    const dot = document.createElement('i');
+    dot.style.background = BAR.get(note).color;
+    dot.style.height = `${100 - BAR.get(note).index * 8}%`;
+    return dot;
+  }));
+  $('#take-notes').scrollLeft = 1e6;
+  $('#take-hint').hidden = take.length > 0;
+  for (const id of ['#take-clear', '#take-undo', '#take-listen', '#take-save']) $(id).disabled = !take.length;
+}
+
+function addToTake(note) {
+  if (timer) stopTake();
+  if (take.length >= MAX_NOTES) { toast('A música já está muito comprida'); return; }
+  const now = performance.now();
+  // Long pauses are shortened, so stopping to think doesn't spoil the song.
+  if (take.length) take.at(-1)[1] = Math.round(Math.min(2, Math.max(0.12, (now - takeAt) / 1000)) * 100) / 100;
+  take.push([note, 1]);
+  takeAt = now;
+  showTake();
+}
+
+function stopTake() {
+  stopTimer();
+  $('#take-listen span').innerHTML = ICONS.listen;
+  for (const dot of $('#take-notes').children) dot.classList.remove('now');
+}
+
+function playTake() {
+  if (timer) { stopTake(); return; }
+  $('#take-listen span').innerHTML = ICONS.stop;
+  const dots = [...$('#take-notes').children];
+  const step = (i) => {
+    if (i >= take.length) { stopTake(); return; }
+    const [note, seconds] = take[i];
+    dots.forEach((dot, k) => dot.classList.toggle('now', k === i));
+    dots[i].scrollIntoView({ block: 'nearest', inline: 'center' });
+    playNote(note, { volume: 0.9 });
+    wobble($('#create-bars').children[BAR.get(note).index]);
+    timer = setTimeout(() => step(i + 1), seconds * 1000);
+  };
+  step(0);
+}
+
+function showPictures() {
+  for (const el of $('#pictures').children) el.setAttribute('aria-pressed', el.dataset.art === takePicture);
+}
+
+function showSave() {
+  stopTake();
+  takePicture = PICTURES[mySongs.length % PICTURES.length];
+  $('#song-name').value = '';
+  $('#song-name').placeholder = `A minha música ${mySongs.length + 1}`;
+  showPictures();
+  show('save');
+  $('[data-name="save"]').scrollTop = 0;
+}
+
+function saveTake() {
+  $('#song-name').blur();
+  const made = fromSaved({
+    id: `mine-${Date.now()}`,
+    title: $('#song-name').value.trim() || $('#song-name').placeholder,
+    art: takePicture,
+    notes: take,
+  });
+  if (!storeMySongs([...mySongs, made])) { toast('Não foi possível guardar neste iPhone'); return; }
+  take = [];
+  pickTheme('mine');
+  show('home');
+  toast('Música guardada!');
+}
+
+function buildCreate() {
+  makePlayable($('#create-bars'), addToTake);
+  onTap($('#take-clear'), () => { stopTake(); take = []; showTake(); });
+  onTap($('#take-undo'), () => { stopTake(); take.pop(); showTake(); });
+  onTap($('#take-listen'), playTake);
+  onTap($('#take-save'), showSave);
+  onTap($('#save-back'), showCreate);
+  onTap($('#save-song'), saveTake);
+  $('#song-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
+  $('#song-name').addEventListener('blur', () => window.scrollTo(0, 0)); // iOS leaves the page moved
+  $('#pictures').replaceChildren(...PICTURES.map((art) => {
+    const el = document.createElement('button');
+    el.className = 'picture';
+    el.dataset.art = art;
+    el.style.background = TINTS[art];
+    el.innerHTML = ART[art];
+    onTap(el, () => { takePicture = art; showPictures(); });
+    return el;
+  }));
+}
+
+// Deleting asks for a second tap.
+function tapDelete() {
+  const button = $('#delete-song');
+  if (!button.classList.contains('sure')) {
+    button.classList.add('sure');
+    toast('Toca outra vez para apagar esta música');
+    return;
+  }
+  storeMySongs(mySongs.filter((s) => s.id !== song.id));
+  showCards();
+  show('home');
+  toast('Música apagada');
+}
+
 // ---------- Songs ----------
 
 let song = null;
@@ -308,6 +500,8 @@ function openSong(next) {
   for (const id of ['#intro-art', '#stage-art', '#done-art']) $(id).innerHTML = ART[song.art];
   $('#intro-title').textContent = song.title;
   $('#colour-hint').hidden = store.get('settings-seen') === 'yes';
+  $('#delete-song').hidden = song.theme !== 'mine';
+  $('#delete-song').classList.remove('sure');
   show('intro');
 }
 
@@ -320,10 +514,13 @@ function buildStrip() {
   strip.append(mallet);
 }
 
+// The panel with the small xylophone, at the bottom of the song screen.
+const panelColor = (bar) => (bar.paint === 'white' ? '#FFE7BF' : PAPER);
+
 function startSong(newMode, partIndex = 0) {
   const lines = newMode === 'listen' ? song.parts.flat() : song.parts[partIndex];
   const first = BAR.get(lines[0][0].note);
-  show('song', first.color);
+  show('song', first.color, panelColor(first));
   mode = newMode;
   part = partIndex;
   notes = lines.flatMap((line) => line.map((note, i) => ({ ...note, line, i })));
@@ -380,7 +577,7 @@ function showNote() {
 // The new colour grows out of the bar that has to be hit.
 function wash(bar) {
   const stage = $('#stage');
-  const settle = () => { stage.style.backgroundColor = bar.color; if (current === 'song') paint(bar.color); };
+  const settle = () => { stage.style.backgroundColor = bar.color; if (current === 'song') paint(bar.color, panelColor(bar)); };
   const el = document.createElement('div');
   el.className = 'wash';
   el.style.backgroundColor = bar.color;
@@ -425,7 +622,7 @@ function listenStep() {
   }, note.beats * (60000 / song.bpm));
 }
 
-function stopListening() {
+function stopTimer() {
   clearTimeout(timer);
   timer = 0;
 }
@@ -508,14 +705,16 @@ for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = ICONS[
 
 loadPaints();
 buildPicker();
+loadMySongs();
 buildHome();
-buildFree();
+makePlayable($('#free'));
+buildCreate();
 buildStrip();
 buildGift();
 
-onHold($('#open-settings'), showSettings);
-for (const el of document.querySelectorAll('[data-go-home]')) onHold(el, () => show('home'));
-for (const id of ['#intro-home', '#done-home', '#settings-home']) onTap($(id), () => show('home'));
+onTap($('#open-settings'), showSettings);
+for (const el of document.querySelectorAll('[data-go-home]')) onTap(el, () => show('home'));
+onTap($('#delete-song'), tapDelete);
 
 onTap($('#listen'), () => startSong('listen'));
 onTap($('#play'), () => startSong('play'));
@@ -546,6 +745,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     sleepAudio();
     if (current === 'song' && mode === 'listen') show('intro');
+    if (current === 'create') stopTake();
   } else if (wantAwake) {
     keepAwake();
   }
@@ -558,13 +758,11 @@ document.addEventListener('touchmove', (e) => {
   if (!e.target.closest?.('.scroll')) e.preventDefault();
 }, { passive: false });
 
-const isRealApp = Boolean(window.Capacitor?.isNativePlatform?.()); // the App Store version
-const installed = isRealApp
-  || navigator.standalone === true
-  || window.matchMedia('(display-mode: standalone)').matches
-  || window.matchMedia('(display-mode: fullscreen)').matches;
+for (const type of ['resize', 'orientationchange', 'pageshow']) window.addEventListener(type, fit);
+fit();
+setTimeout(fit, 400); // iOS sometimes settles on the final size a moment later
 
-if (installed) {
+if (isRealApp || onHomeScreen) {
   start();
 } else {
   // Links opened inside other apps use a browser that can't install anything.
