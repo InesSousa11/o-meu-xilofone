@@ -6,6 +6,7 @@ export const CONFIG = {
   // The name on the present. Keep this as '' here: the real name is added during
   // the build by tools/add-name.mjs, so that it never appears in the public code.
   // Use a first name or nickname only: anyone with the link can open the app.
+  // Without a name there is no present, and the app first asks who will play.
   name: '',
 
   // The bars of the real xylophone, from LEFT (longest) to RIGHT (shortest).

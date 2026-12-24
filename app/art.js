@@ -273,7 +273,6 @@ const icon = (body) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColo
 const solid = (body) => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${body}</svg>`;
 
 export const ICONS = {
-  path: icon('<circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7.5"/>'),
   songs: icon('<circle cx="6.5" cy="17.5" r="3"/><circle cx="17" cy="15.5" r="3"/><path d="M9.5 17.5V6L20 4v11.5"/>'),
   xylo: icon('<path d="M4 4v16M9.3 5.5v13M14.7 7v10M20 8.500v7" stroke-width="3.4"/>'),
   gear: icon('<circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="1.6"/><path stroke-width="3.4" d="M12 3.2v2M12 18.8v2M3.2 12h2M18.8 12h2M5.8 5.8l1.3 1.3M16.9 16.9l1.3 1.3M18.2 5.8l-1.300 1.3M7.1 16.9l-1.3 1.3"/>'),
