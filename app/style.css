@@ -150,13 +150,13 @@ svg { display: block; overflow: visible; }
 
 /* ---------- Playing ---------- */
 
-.flow { position: absolute; inset: 0; }
+.flow { position: absolute; inset: 0 0 auto; }
 [data-view="play"] .round, [data-view="play"] .round-b { background: rgba(255, 255, 255, .72); box-shadow: none; }
 .slower { display: none; }
 .listening .slower { display: grid; }
 .scene { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 13px; padding: 17px calc(max(22px, var(--l), var(--r)) + 116px) 0; color: var(--on); }
-.tall .scene { gap: 14px; padding: calc(var(--bar) - 10px) 22px 0; }
-.hero { flex: none; width: 68px; height: 68px; padding: 10px; border-radius: 50%; background: #FFFDF8; }
+.tall .scene { gap: 8px; padding: calc(var(--bar) + 24px) 22px 0; }
+.hero { flex: none; padding: 28px; border-radius: 50%; background: #FFFDF8; }
 .hero svg { width: 100%; height: 100%; }
 /* The letters change colour in one step, halfway through the glide. */
 .words { transition: color 0s .16s; text-shadow: 0 0 9px var(--glow); min-height: 50px; font-size: 32px; line-height: 50px; white-space: nowrap; font-weight: 700; letter-spacing: -.01em; text-align: center; }

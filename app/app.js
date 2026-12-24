@@ -2,10 +2,10 @@ import { CONFIG, PAINTS } from './config.js';
 import { SONGS, THEMES, NOTE_NAMES } from './songs.js';
 import { ART, ICONS, GIFT } from './art.js';
 import { AVATARS } from './avatars.js';
-import { CHOICES, FIRST_PERSON, READY_PERSON, drawPerson, savedPerson } from './person.js';
+import { CHOICES, FIRST_PERSON, LIGHT, READY_PERSON, drawPerson, savedPerson } from './person.js';
 import { wakeAudio, sleepAudio, playNote, playRun } from './audio.js';
 
-const VERSION = 7;
+const VERSION = 8;
 const CREAM = '#FFF6E6';
 const PINE = '#17493B';
 const $ = (selector) => document.querySelector(selector);
@@ -34,10 +34,10 @@ const store = {
 // Who plays. The present is only for the person the app was made for.
 const giftName = CONFIG.name.trim();
 let name = store.get('name') ?? giftName;
-let person = savedPerson(store.read('person', (v) => typeof v === 'object', null)); // the character they made, if any
-const readyPerson = giftName ? READY_PERSON : null;
-const isAvatar = (id) => (id === 'person' ? person !== null : id === 'ready' ? readyPerson !== null : Object.hasOwn(AVATARS, id ?? ''));
-let avatar = isAvatar(store.get('avatar')) ? store.get('avatar') : readyPerson ? 'ready' : Object.keys(AVATARS)[0];
+// The character they made. When the app was made for someone, theirs is ready.
+let person = savedPerson(store.read('person', (v) => typeof v === 'object', null)) ?? (giftName ? READY_PERSON : null);
+const isAvatar = (id) => (id === 'person' ? person !== null : Object.hasOwn(AVATARS, id ?? ''));
+let avatar = isAvatar(store.get('avatar')) ? store.get('avatar') : person ? 'person' : Object.keys(AVATARS)[0];
 
 const BARS = CONFIG.bars.map((bar, index) => ({ ...bar, index, ...PAINTS[bar.paint] }));
 const BAR = new Map(BARS.map((bar) => [bar.note, bar]));
@@ -49,8 +49,7 @@ setPaints(store.read('paints', isPaints, CONFIG.bars.map((bar) => bar.paint)));
 let favourites = store.read('favourites', (v) => Array.isArray(v) && v.every((x) => typeof x === 'string'), []);
 let soundOn = store.get('sound') !== 'off';
 let wordsOn = store.get('words') !== 'off';
-let theme = ['fav', ...THEMES.map((t) => t.id)].includes(store.get('theme')) ? store.get('theme')
-  : (new Date().getMonth() === 11 ? 'xmas' : 'kids');
+let theme = 'kids'; // the app always opens on the children's songs
 
 // ---------- The screen ----------
 //
@@ -345,15 +344,15 @@ function makePlayer() {
     if (end) end.onfinish = () => { drop.hidden = true; }; else drop.hidden = true;
   };
 
-  // ----- The colours: they lie side by side with a soft blend between them, and
-  // the screen glides over them. In fast songs the bands get narrower, so that
+  // ----- The colours: they lie on top of each other with a soft blend between
+  // them, and come down with the notes. In fast songs the bands get narrower, so that
   // several colours flow past together instead of the whole screen switching.
   let pos = 0, goal = 0, start = 0, t0 = 0, length = 1, frame = 0, last = 0, fast = 0, wantFast = 0, painted = true;
   const drawFlow = () => {
-    const solid = G.W * (1.08 - 0.84 * fast), soft = G.W * (0.55 - 0.19 * fast), step = solid + soft;
-    const left = pos * step + solid / 2 - G.W / 2, stops = [];
+    const high = parseFloat(flow.style.height), solid = high * (1.08 - 0.84 * fast), soft = high * (0.55 - 0.19 * fast), step = solid + soft;
+    const left = pos * step + solid / 2 - high / 2, stops = [];
     for (let k = Math.floor(pos) - 3; k <= pos + 5; k += 1) stops.push(`${colorAt(k)} ${(k * step - left).toFixed(1)}px`, `${colorAt(k)} ${(k * step + solid - left).toFixed(1)}px`);
-    flow.style.background = `linear-gradient(90deg, ${stops.join(',')})`;
+    flow.style.background = `linear-gradient(0deg, ${stops.join(',')})`;
   };
   const tick = (now) => {
     const t = clamp(0, (now - t0) / length, 1), eased = wantFast ? t : 1 - (1 - t) ** 3;
@@ -424,8 +423,16 @@ function makePlayer() {
     }
     words.style.width = `${wide}px`;
   };
+  let resting = false; // between two parts
+  const sayRest = () => {
+    if (!wordsOn) return;
+    shownLine = null;
+    words.innerHTML = '<span>Boa!</span> <span>A música</span> <span>continua</span>';
+    if (G.tall) balance();
+  };
   const sayWords = (note) => {
     if (!wordsOn) return;
+    if (resting) { sayRest(); return; }
     if (note.line !== shownLine) {
       shownLine = note.line;
       let open = false;
@@ -530,7 +537,7 @@ function makePlayer() {
     if (n + 1 >= notes.length) {
       finished = true;
       putDown();
-      timer = setTimeout(finishPart, 650);
+      timer = setTimeout(part + 1 < song.parts.length ? nextPart : finishSong, 650);
       return;
     }
     const time = clamp(260, notes[n].beats * beat(), 1800);
@@ -570,10 +577,19 @@ function makePlayer() {
     showHear();
     load(lines, 0, LEAD);
   };
+  // The song simply goes on with its next part. Confetti is only for the real end.
+  const nextPart = () => {
+    part += 1;
+    resting = true;
+    sayRest();
+    hop(700);
+    timer = setTimeout(() => { resting = finished = false; load(song.parts[part], 0, LEAD); }, 1700);
+  };
   const quiet = () => restart(song.parts[part], false); // back to the start, ready to play
   const hearIt = () => {
     if (listening) { quiet(); return; }
-    if (finished) return;
+    if (finished && !resting) return;
+    resting = finished = false;
     restart(song.parts.flat(), true);
     due = performance.now() + LEAD;
     timer = setTimeout(sing, LEAD);
@@ -584,8 +600,8 @@ function makePlayer() {
   return { press, hearIt, redraw, stop() { listening = false; cancelAnimationFrame(frame); clearTimeout(timer); putDown(); stage.classList.remove('listening'); } };
 }
 
-function finishPart() {
-  at = 0;
+function finishSong() {
+  part = at = 0;
   show('done');
   playRun(['C', 'E', 'G', "C'"], 0.12, 0.6);
 }
@@ -595,7 +611,7 @@ function finishPart() {
 let picked = 0;      // the bar being coloured in "Pais"
 
 const personFace = (p) => `<span class="face whole" style="background:${CHOICES.back.colors[p.back]}">${drawPerson(p)}</span>`;
-const portrait = (id) => (id === 'person' || id === 'ready' ? personFace(id === 'ready' ? readyPerson : person) : `<span class="face" style="background:${AVATARS[id].back}">${AVATARS[id].art}</span>`);
+const portrait = (id) => (id === 'person' ? personFace(person) : `<span class="face" style="background:${AVATARS[id].back}">${AVATARS[id].art}</span>`);
 const MALLET = `<div class="mallet" aria-hidden="true"><i></i><svg class="arm" viewBox="0 0 120 300"><path d="M30 30 108 330" stroke="#B9773F" stroke-width="13" stroke-linecap="round"/><path d="M34 60 104 330" stroke="#E0AA70" stroke-width="4" stroke-linecap="round"/><circle cx="30" cy="30" r="25" fill="#5E3823"/><path d="M14 27C15 18 21 13 29 12" fill="none" stroke="#A9744F" stroke-width="5.500" stroke-linecap="round"/></svg></div>`;
 const menu = () => `<nav class="menu" aria-label="Menu">${G.tall ? '' : `<button class="who" data-go="profile" aria-label="Mudar o nome e o desenho">${portrait(avatar)}<span>${safeText(name)}</span></button>`}${[['songs', 'Músicas', ICONS.songs], ['free', 'Xilofone', ICONS.xylo], ['settings', 'Pais', ICONS.gear]]
   .map(([id, text, icon]) => `<button data-go="${id}" class="${view === id ? 'on' : ''} ${id === 'settings' ? 'last' : ''}">${icon}${text}</button>`).join('')}</nav>`;
@@ -614,11 +630,11 @@ const VIEWS = {
   profile() {
     const first = !store.get('ready') && !giftName;
     const mine = draftPerson
-      ? `<button data-avatar="person" aria-label="O meu boneco" aria-pressed="${draft === 'person'}">${personFace(draftPerson)}<span class="edit">${ICONS.pencil}</span></button>`
+      ? `<button data-avatar="person" aria-label="Mudar o boneco" aria-pressed="${draft === 'person'}">${personFace(draftPerson)}<span class="edit">${ICONS.pencil}</span></button>`
       : `<button class="add" data-do="maker" aria-label="Criar um boneco">${ICONS.plus}<span>Criar</span></button>`;
     return `<div class="sheet scroll">${first ? '' : closeButton('songs')}<h2>Quem vai tocar?</h2>
       <div class="ask"><input type="text" id="who" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Nome" placeholder="Nome" value="${safeText(draftName)}"><button class="cta" data-do="ready">${ICONS.check}${first ? 'Começar' : 'Guardar'}</button></div>
-      <div class="faces">${readyPerson ? `<button data-avatar="ready" aria-label="${safeText(giftName)}" aria-pressed="${draft === 'ready'}">${portrait('ready')}</button>` : ''}${mine}${Object.entries(AVATARS).map(([id, a]) => `<button data-avatar="${id}" aria-label="${a.name}" aria-pressed="${id === draft}">${portrait(id)}</button>`).join('')}</div></div>`;
+      <div class="faces">${mine}${Object.entries(AVATARS).map(([id, a]) => `<button data-avatar="${id}" aria-label="${a.name}" aria-pressed="${id === draft}">${portrait(id)}</button>`).join('')}</div></div>`;
   },
 
   // Making a character: every choice is shown on the character itself.
@@ -644,20 +660,20 @@ const VIEWS = {
     // Sideways, the xylophone takes most of the height.
     const deck = G.tall ? Math.round(clamp(190, G.H * 0.27, 250)) + G.bottom : G.H - 158;
     const width = G.W - sideLeft() - sideRight() - 24, high = deck - 18 - Math.max(20, G.bottom + 8);
-    // The notes appear just below the words.
-    const from = topBar() + (G.tall ? (wordsOn ? 160 : 74) : wordsOn ? 52 : 6);
-    return `<div class="flow"></div>${closeButton('songs')}
+    // Upright: a big picture, the words, and the notes that appear just below them.
+    const hero = Math.round(clamp(130, G.H - deck - topBar() - 266, 210));
+    const from = topBar() + (G.tall ? 24 + hero + (wordsOn ? 90 : 6) : wordsOn ? 52 : 6);
+    return `<div class="flow" style="height:${G.H - deck + 34}px"></div>${closeButton('songs')}
       <div class="pills"><button class="round-b slower ${slow ? 'on' : ''}" data-do="slow" aria-label="Mais devagar" aria-pressed="${slow}">${ICONS.slow}</button><button class="round-b" data-do="hear" aria-label="Ouvir">${ICONS.speaker}</button></div>
-      <div class="scene" style="bottom:${deck}px">${G.tall ? `<div class="hero">${ART[song.art]}</div>` : ''}${wordsOn ? '<p class="words"></p>' : ''}</div>
+      <div class="scene" style="bottom:${deck}px">${G.tall ? `<div class="hero" style="width:${hero}px;height:${hero}px">${ART[song.art]}</div>` : ''}${wordsOn ? '<p class="words"></p>' : ''}</div>
       <div class="deck" style="height:${deck}px;padding-left:${sideLeft() + 12}px">${xylophone(width, high, { names: false })}<div class="sky" style="top:${from - (G.H - deck)}px;height:${G.H - deck + 18 - from + high}px" aria-hidden="true"></div>${MALLET}</div>`;
   },
 
   done() {
-    const more = part + 1 < song.parts.length;
     const bits = Array.from({ length: 22 }, (_, i) => `<i style="background:${BARS[i % 8].color};left:${Math.random() * 100}%;--delay:${Math.random() * 0.6}s;--time:${(1.9 + Math.random() * 1.2) * (G.tall ? 1.4 : 1)}s;--spin:${(Math.random() - 0.5) * 900}deg;${i % 3 ? '' : 'border-radius:50%'}"></i>`).join('');
     return `<div class="confetti" aria-hidden="true">${bits}</div>${closeButton('songs')}<div class="end">
       <div class="pic" style="background:${TINTS[song.art]}">${ART[song.art]}</div>
-      <div class="row"><button data-do="again">${ICONS.again}Outra vez</button><button class="main-b" data-do="${more ? 'more' : 'songs'}">${more ? `${ICONS.play}Continuar` : `${ICONS.songs}Mais músicas`}</button></div></div>`;
+      <div class="row"><button data-do="again">${ICONS.again}Outra vez</button><button class="main-b" data-do="songs">${ICONS.songs}Mais músicas</button></div></div>`;
   },
 
   free: () => `${closeButton('songs')}<div class="pills"><button class="pill" data-go="create">${ICONS.record}Gravar</button></div>${instrument(topBar() + 62)}`,
@@ -698,7 +714,6 @@ let making = { ...FIRST_PERSON };
 
 function pickTheme(id) {
   theme = id;
-  store.set('theme', id);
   show('songs');
   viewBox.querySelector('.cards').scrollLeft = 0;
 }
@@ -736,7 +751,7 @@ const ACTIONS = {
     viewBox.querySelectorAll('[data-picture]').forEach((el) => el.setAttribute('aria-pressed', el.dataset.picture === art));
   },
   avatar(id) {
-    if (id === 'person' && draft === 'person') { DO.maker(); return; } // tapping it again changes it
+    if (id === 'person') { DO.maker(); return; } // the character opens where it can be changed
     draft = id;
     viewBox.querySelectorAll('[data-avatar]').forEach((el) => el.setAttribute('aria-pressed', el.dataset.avatar === id));
   },
@@ -773,7 +788,7 @@ const DO = {
   maker() {
     draftName = $('#who').value;
     $('#who').blur();
-    making = { ...(draftPerson ?? readyPerson ?? FIRST_PERSON) };
+    making = { ...(draftPerson ?? FIRST_PERSON) };
     show('maker');
   },
   made() { draftPerson = making; draft = 'person'; show('profile'); },
@@ -790,8 +805,7 @@ const DO = {
     show('songs');
   },
   hear: () => player.hearIt(),
-  again() { if (part + 1 >= song.parts.length) part = 0; show('play'); },
-  more() { part += 1; show('play'); },
+  again: () => show('play'),
   songs: () => show('songs'),
   undo() { stopTake(); take.pop(); showTake(); },
   replay: playTake,
@@ -916,6 +930,7 @@ function tapGift() {
 
 // ---------- Start ----------
 
+document.body.insertAdjacentHTML('beforeend', LIGHT);
 for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = ICONS[el.dataset.icon];
 
 // iPhones only unlock sound when a finger lifts, so listen to all of these.
