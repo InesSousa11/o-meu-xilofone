@@ -93,4 +93,47 @@ export const AVATARS = {
     <path d="M100 34C138 34 156 62 156 98 156 134 136 154 100 154S44 134 44 98C44 62 62 34 100 34Z" fill="#9DB7D3"/>
     <path d="M82 106C82 98 118 98 118 106V152C118 164 124 166 132 162 140 160 142 172 134 178 116 188 82 182 82 152Z" fill="#9DB7D3"/>${stroke('M84 126Q100 132 116 126M84 142Q100 148 116 142', '#7F9CBC', 4.5)}
     ${eyes(72, 128, 92)}${cheeks(60, 140, 115, '#F68FA6', 9)}`) },
+
+  pig: { name: 'Porco', back: '#D4ECF7', art: svg(`
+    <path d="M44 70C30 50 34 26 44 24 60 26 76 40 82 52ZM156 70C170 50 166 26 156 24 140 26 124 40 118 52Z" fill="#EE8FA6"/>
+    <path d="M100 42C144 42 170 72 170 110 170 150 140 174 100 174S30 150 30 110C30 72 56 42 100 42Z" fill="#F9B4C3"/>
+    ${eyes(68, 132, 100)}${cheeks(52, 148, 126, '#F0768F')}<ellipse cx="100" cy="126" rx="31" ry="22" fill="#F08DA4"/><ellipse cx="89" cy="126" rx="5.500" ry="8" fill="#B94F69"/><ellipse cx="111" cy="126" rx="5.500" ry="8" fill="#B94F69"/>${stroke('M86 156Q100 166 114 156')}`) },
+
+  monkey: { name: 'Macaco', back: '#FFE7A6', art: svg(`
+    <circle cx="28" cy="102" r="24" fill="#8A5A3C"/><circle cx="172" cy="102" r="24" fill="#8A5A3C"/><circle cx="28" cy="102" r="13" fill="#F2C9A0"/><circle cx="172" cy="102" r="13" fill="#F2C9A0"/>
+    <path d="M100 30C144 30 166 62 166 102 166 148 140 176 100 176S34 148 34 102C34 62 56 30 100 30Z" fill="#8A5A3C"/>
+    <path d="M100 76C108 60 146 58 148 90 149 104 144 112 146 124 148 152 126 168 100 168S52 152 54 124C56 112 51 104 52 90 54 58 92 60 100 76Z" fill="#F6D3AE"/>
+    ${eyes(76, 124, 96)}${cheeks(66, 134, 128, '#F08E68')}<circle cx="94" cy="118" r="3" fill="#8A5A3C"/><circle cx="106" cy="118" r="3" fill="#8A5A3C"/>${stroke('M76 134Q100 158 124 134')}`) },
+
+  koala: { name: 'Coala', back: '#FBD6DF', art: svg(`
+    <circle cx="36" cy="72" r="33" fill="#8E9AA8"/><circle cx="164" cy="72" r="33" fill="#8E9AA8"/><circle cx="36" cy="74" r="19" fill="#F6E9EC"/><circle cx="164" cy="74" r="19" fill="#F6E9EC"/>
+    <path d="M100 38C144 38 164 70 164 110 164 150 138 174 100 174S36 150 36 110C36 70 56 38 100 38Z" fill="#A7B3C0"/>
+    ${eyes(70, 130, 102)}${cheeks(56, 144, 128, '#F29AB0')}<path d="M100 86C114 86 118 102 118 118 118 130 110 136 100 136S82 130 82 118C82 102 86 86 100 86Z" fill="#3F444D"/>${stroke('M86 148Q100 160 114 148')}`) },
+
+  tiger: { name: 'Tigre', back: '#CFEBD3', art: svg(`
+    <circle cx="48" cy="52" r="23" fill="#F28A32"/><circle cx="152" cy="52" r="23" fill="#F28A32"/><circle cx="48" cy="53" r="11" fill="#FFE3C6"/><circle cx="152" cy="53" r="11" fill="#FFE3C6"/>
+    <path d="M100 36C146 36 170 68 170 108 170 150 140 174 100 174S30 150 30 108C30 68 54 36 100 36Z" fill="#F79A3E"/>
+    <g fill="none" stroke="#3B2A22" stroke-width="8" stroke-linecap="round"><path d="M100 38V62M80 42 84 60M120 42 116 60M32 98 52 102M32 122 52 120M168 98 148 102M168 122 148 120"/></g>
+    <path d="M100 118C124 112 140 126 138 144 136 162 118 170 100 170S64 162 62 144C60 126 76 112 100 118Z" fill="#FFF6EA"/>${eyes(74, 126, 98)}${cheeks(62, 138, 126, '#FF8E6E')}<path d="M89 122H111L100 133Z" fill="#E8667A"/>${muzzle(133)}`) },
+
+  unicorn: { name: 'Unicórnio', back: '#E2DBF7', art: svg(`
+    <path d="M100 2 114 56H86Z" fill="#FFCE1F" stroke="#FFCE1F" stroke-width="5" stroke-linejoin="round"/><path d="M92 30 111 38M89 42 113 51" stroke="#E09A12" stroke-width="4"/>
+    <path d="M56 74 48 34Q50 26 58 30L86 54ZM144 74 152 34Q150 26 142 30L114 54Z" fill="#FFFDF8"/><path d="M62 64 58 44 74 56ZM138 64 142 44 126 56Z" fill="#F9B6C4"/>
+    <path d="M100 48C140 48 160 76 160 108 160 128 152 138 148 150 142 170 122 180 100 180S58 170 52 150C48 138 40 128 40 108 40 76 60 48 100 48Z" fill="#FFFDF8"/>
+    <path d="M100 46C124 44 126 74 104 84 98 72 84 70 76 82 70 62 82 46 100 46Z" fill="#F277A8"/><path d="M76 50C52 48 34 70 38 96 40 112 30 118 24 128 46 132 58 112 56 92 56 78 64 72 76 70Z" fill="#9B7BE6"/><path d="M124 50C148 48 166 70 162 96 160 112 170 118 176 128 154 132 142 112 144 92 144 78 136 72 124 70Z" fill="#5CC9EA"/>
+    ${eyes(76, 124, 110)}${cheeks(62, 138, 132, '#F9A3BC')}<ellipse cx="100" cy="152" rx="32" ry="20" fill="#FBDCE6"/><circle cx="90" cy="148" r="3.500" fill="#C9757E"/><circle cx="110" cy="148" r="3.500" fill="#C9757E"/>${stroke('M90 159Q100 166 110 159', INK, 4.5)}`) },
+
+  hedgehog: { name: 'Ouriço', back: '#F9E0C2', art: svg(`
+    <path d="M100 24 114 38 130 28 138 46 156 42 158 62 176 66 172 86 188 98 176 112 186 130 168 138 170 158 150 158 142 174 124 166 100 178 76 166 58 174 50 158 30 158 32 138 14 130 24 112 12 98 28 86 24 66 42 62 44 42 62 46 70 28 86 38Z" fill="#7A5238" stroke="#7A5238" stroke-width="6" stroke-linejoin="round"/>
+    <circle cx="54" cy="76" r="13" fill="#D9A47E"/><circle cx="146" cy="76" r="13" fill="#D9A47E"/><path d="M100 84C108 64 148 66 148 104 148 144 128 166 100 166S52 144 52 104C52 66 92 64 100 84Z" fill="#F6DDBF"/>
+    ${eyes(78, 122, 106)}${cheeks(66, 134, 130, '#F0906A')}<circle cx="100" cy="126" r="9" fill="${INK}"/>${stroke('M88 142Q100 153 112 142')}`) },
+
+  mouse: { name: 'Rato', back: '#D3EBDD', art: svg(`
+    <circle cx="44" cy="58" r="37" fill="#A9A4B8"/><circle cx="156" cy="58" r="37" fill="#A9A4B8"/><circle cx="44" cy="59" r="22" fill="#F9C3CF"/><circle cx="156" cy="59" r="22" fill="#F9C3CF"/>
+    <path d="M100 56C140 56 160 84 160 114 160 150 134 174 100 174S40 150 40 114C40 84 60 56 100 56Z" fill="#C3BFCF"/>${eyes(76, 124, 110)}${cheeks(60, 140, 134, '#F29AB0')}
+    <path d="M48 124H26M50 138 30 146M152 124H174M150 138 170 146" stroke="#8D889C" stroke-width="4" stroke-linecap="round"/><circle cx="100" cy="130" r="8" fill="#EE7F97"/>${muzzle(138)}`) },
+
+  cow: { name: 'Vaca', back: '#CDE7BF', art: ART.cow },
+  sheep: { name: 'Ovelha', back: '#C9E6F7', art: ART.sheep },
+  duck: { name: 'Pato', back: '#D9EEF9', art: ART.duck },
 };

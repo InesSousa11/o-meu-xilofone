@@ -2,9 +2,10 @@ import { CONFIG, PAINTS } from './config.js';
 import { SONGS, THEMES, NOTE_NAMES } from './songs.js';
 import { ART, ICONS, GIFT } from './art.js';
 import { AVATARS } from './avatars.js';
+import { CHOICES, FIRST_PERSON, drawPerson, isPerson } from './person.js';
 import { wakeAudio, sleepAudio, playNote, playRun } from './audio.js';
 
-const VERSION = 5;
+const VERSION = 6;
 const CREAM = '#FFF6E6';
 const PINE = '#17493B';
 const $ = (selector) => document.querySelector(selector);
@@ -33,7 +34,8 @@ const store = {
 // Who plays. The present is only for the person the app was made for.
 const giftName = CONFIG.name.trim();
 let name = store.get('name') ?? giftName;
-let avatar = Object.hasOwn(AVATARS, store.get('avatar') ?? '') ? store.get('avatar') : Object.keys(AVATARS)[0];
+let person = store.read('person', isPerson, null); // the character they made, if any
+let avatar = Object.hasOwn(AVATARS, store.get('avatar') ?? '') || (person && store.get('avatar') === 'person') ? store.get('avatar') : Object.keys(AVATARS)[0];
 
 const BARS = CONFIG.bars.map((bar, index) => ({ ...bar, index, ...PAINTS[bar.paint] }));
 const BAR = new Map(BARS.map((bar) => [bar.note, bar]));
@@ -191,13 +193,17 @@ function strike(i, volume = 1) {
 
 // ---------- Songs, and the ones made here ----------
 
-const PICTURES = ['heart', 'star', 'duck', 'balloon', 'cow', 'sun', 'moon', 'boat', 'tree', 'rainbow', 'sheep', 'bus'];
 const TINTS = {
   duck: '#BFE5F5', balloon: '#FFDDB0', star: '#3D4F8F', cow: '#C6E6B8', guitar: '#F9CFC1', bell: '#D5CBF0', bread: '#FBDFB8',
   bus: '#C6E2F4', sun: '#C4E7F6', boat: '#CDEAD5', santa: '#C5E6CF', sheep: '#C6E6B8', angel: '#F8D5E1', tree: '#F6D2CB',
   rainbow: '#C6E6F8', trumpet: '#DDD0F2', moon: '#3D4F8F', heart: '#FCD5E3', shark: '#C6E8F5', hat: '#F7D6DE', flower: '#CEECCA',
-  banjo: '#FBDCBE', bird: '#CBE7F7', blocks: '#F2E2C6', mountain: '#D5E1F4',
+  banjo: '#FBDCBE', bird: '#CBE7F7', blocks: '#F2E2C6', mountain: '#D5E1F4', train: '#D3EBC8', car: '#CDE9F5', rocket: '#3D4F8F',
+  plane: '#FFE7A6', butterfly: '#D3EBC8', ladybug: '#CFEBD3', fish: '#C6E8F5', dino: '#FFE1C2', strawberry: '#FCE0E6', icecream: '#D4ECF7',
+  cake: '#E6DAF6', house: '#C9E9F6', umbrella: '#D6E4F5', crown: '#F6D2E0', ball: '#FFE7A6', drum: '#FBDDC4',
 };
+// Songs made here can use any drawing, the animals of the profile included.
+for (const [id, a] of Object.entries(AVATARS)) { ART[id] ??= a.art; TINTS[id] ??= a.back; }
+const PICTURES = ['heart', ...Object.keys(ART).filter((id) => id !== 'heart')];
 
 // Songs made in the app become normal songs: lines of 8 notes, parts of 2 lines.
 function fromSaved(saved) {
@@ -299,18 +305,21 @@ let slow = false;
 function makePlayer() {
   const flow = viewBox.querySelector('.flow'), beadBox = viewBox.querySelector('.beads'), words = viewBox.querySelector('.words');
   const scene = viewBox.querySelector('.scene'), hear = viewBox.querySelector('[data-do="hear"]'), hero = viewBox.querySelector('.hero');
+  const mallet = viewBox.querySelector('.mallet'), arm = viewBox.querySelector('.arm');
   const barList = [...viewBox.querySelectorAll('.bar')];
   let notes = [], beads = [], shownLine = null;
-  let n = 0, pos = 0, start = 0, t0 = 0, length = 1, frame = 0, quick = false, listening = false, finished = false, lastTap = 0;
+  let n = 0, listening = false, finished = false, lastTap = 0;
 
+  const barOf = (k) => BAR.get(notes[k].note).index;
   const colorAt = (k) => BAR.get(notes[clamp(0, k, notes.length - 1)].note).color;
-  const settle = () => paint(colorAt(n), CREAM);
+  const beat = () => (60000 / song.bpm) * (slow ? 1.7 : 1);
 
+  // ----- The colours: they lie side by side with a soft blend between them, and
+  // the screen glides over them. In fast songs the bands get narrower, so that
+  // several colours flow past together instead of the whole screen switching.
+  let pos = 0, goal = 0, start = 0, t0 = 0, length = 1, frame = 0, last = 0, fast = 0, wantFast = 0;
   const draw = () => {
-    // The notes' colours lie side by side with a soft blend between them, and
-    // the screen glides over them. In fast songs the bands are narrower, so
-    // several colours flow past together instead of the whole screen switching.
-    const solid = quick ? G.W * 0.24 : G.W + 60, soft = quick ? G.W * 0.36 : G.W * 0.55, step = solid + soft;
+    const solid = G.W * (1.08 - 0.84 * fast), soft = G.W * (0.55 - 0.19 * fast), step = solid + soft;
     const left = pos * step + solid / 2 - G.W / 2, stops = [];
     for (let k = Math.floor(pos) - 3; k <= pos + 5; k += 1) stops.push(`${colorAt(k)} ${(k * step - left).toFixed(1)}px`, `${colorAt(k)} ${(k * step + solid - left).toFixed(1)}px`);
     flow.style.background = `linear-gradient(90deg, ${stops.join(',')})`;
@@ -325,12 +334,52 @@ function makePlayer() {
     });
   };
   const tick = (now) => {
-    const t = clamp(0, (now - t0) / length, 1), eased = quick ? t : 1 - (1 - t) ** 3;
-    pos = start + (n - start) * eased;
+    const t = clamp(0, (now - t0) / length, 1), eased = wantFast ? t : 1 - (1 - t) ** 3;
+    pos = start + (goal - start) * eased;
+    if (t >= 1) wantFast = 0;
+    fast += (wantFast - fast) * Math.min(1, Math.max(0, now - last) / 160);
+    if (Math.abs(wantFast - fast) < 0.01) fast = wantFast;
+    last = now;
     draw();
-    frame = t < 1 ? requestAnimationFrame(tick) : 0;
-    if (!frame) settle();
+    frame = t < 1 || fast !== wantFast ? requestAnimationFrame(tick) : 0;
+    if (!frame) paint(colorAt(goal), CREAM);
   };
+  const glide = (k, pace) => {
+    start = pos;
+    goal = k;
+    wantFast = pace < 420 ? 1 : 0;
+    t0 = performance.now();
+    length = calm.matches ? 1 : Math.min(560, pace);
+    if (!frame) { last = t0; frame = requestAnimationFrame(tick); }
+  };
+
+  // ----- The mallet: it leaves one bar on its note and lands on the next bar
+  // exactly when that note is due. If the child isn't ready, it keeps knocking
+  // there on the beat of the song, and waits.
+  const DOWN = 'none', UP = 'translate(-10px, -34px) rotate(5deg) scale(1.07)';
+  const knock = [{ transform: DOWN, easing: 'cubic-bezier(.2,.7,.4,1)' }, { transform: UP, offset: 0.45, easing: 'cubic-bezier(.6,0,.9,.5)' }, { transform: DOWN }];
+  const box = viewBox.querySelector('.xylo'), wide = Number(box.getAttribute('width')), high = Number(box.getAttribute('height'));
+  const placeOf = (i) => `translate(${(sideLeft() + 12 + (wide * (i + 0.5)) / 8).toFixed(1)}px, ${(18 + high * 0.42).toFixed(1)}px)`;
+  let travel = null, swing = null;
+  const waitThere = () => {
+    swing?.cancel();
+    swing = animate(arm, knock, { duration: beat() * Math.ceil(620 / beat()), iterations: Infinity });
+  };
+  const land = (i, ms) => {
+    const here = getComputedStyle(mallet).transform;
+    travel?.cancel();
+    swing?.cancel();
+    mallet.style.transform = placeOf(i);
+    if (!ms) { waitThere(); return; }
+    // One frame early, so that it is already on the bar when the note sounds.
+    const duration = Math.max(90, ms - 28);
+    travel = animate(mallet, [{ transform: here }, { transform: placeOf(i) }], { duration, easing: 'ease-in-out' });
+    swing = animate(arm, knock, { duration });
+    if (swing && !listening) swing.onfinish = waitThere;
+  };
+  const putDown = () => { travel?.cancel(); swing?.cancel(); };
+
+  // ----- What is being played
   const sayWords = (note) => {
     if (!wordsOn) return;
     if (note.line !== shownLine) {
@@ -355,34 +404,27 @@ function makePlayer() {
     stage.dataset.at = n;
     if (!listening) at = n;
   };
+  // The faster the notes, the smaller the hop.
+  const hop = (pace) => {
+    const size = clamp(0.2, (pace - 200) / 500, 1);
+    animate(hero, [{ transform: 'none' }, { transform: `translateY(${-6 * size}%) rotate(${-3 * size}deg)` }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
+  };
   const load = (lines, first = 0) => {
     notes = lines.flatMap((line) => line.map((note, i) => ({ ...note, line, i })));
-    n = pos = clamp(0, first, notes.length - 1);
+    n = pos = goal = clamp(0, first, notes.length - 1);
+    fast = wantFast = 0;
     shownLine = null;
     beadBox.innerHTML = notes.map((note) => `<b class="${BAR.get(note.note).paint === 'white' ? 'pale' : ''}" style="background:${BAR.get(note.note).color}"></b>`).join('');
     beads = [...beadBox.children];
     draw();
     light();
-    settle();
-  };
-  const forward = (pace) => {
-    if (n + 1 >= notes.length) return false;
-    n += 1;
-    quick = pace < 420;
-    start = pos;
-    t0 = performance.now();
-    length = calm.matches ? 1 : quick ? pace * 1.15 : 560;
-    if (!frame) frame = requestAnimationFrame(tick);
-    light();
-    // The faster the notes, the smaller the hop.
-    const hop = clamp(0.2, (pace - 200) / 500, 1);
-    animate(hero, [{ transform: 'none' }, { transform: `translateY(${-6 * hop}%) rotate(${-3 * hop}deg)` }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
-    return true;
+    paint(colorAt(n), CREAM);
   };
 
+  // ----- Playing together: the app waits for every note
   const press = (bar) => {
     if (listening || finished) return;
-    const want = BAR.get(notes[n].note).index, now = performance.now(), pace = now - lastTap;
+    const want = barOf(n), now = performance.now(), pace = now - lastTap;
     if (bar !== null) strike(bar, 0.9);
     if (bar !== null && bar !== want) {
       // Any bar may be played. The one that comes next just gives a little wave.
@@ -393,40 +435,61 @@ function makePlayer() {
     if (pace < 250) return;
     lastTap = now;
     if (bar === null && soundOn) playNote(notes[n].note, { volume: 0.6 });
-    if (forward(pace)) return;
-    finished = true;
-    timer = setTimeout(finishPart, 650);
+    travel?.cancel(); // the mallet is on this bar now, even if it was still on its way
+    if (n + 1 >= notes.length) {
+      finished = true;
+      putDown();
+      timer = setTimeout(finishPart, 650);
+      return;
+    }
+    land(barOf(n + 1), clamp(260, notes[n].beats * beat(), 1800));
+    n += 1;
+    glide(n, pace);
+    light();
+    hop(pace);
   };
 
-  const beat = () => (60000 / song.bpm) * (slow ? 1.7 : 1);
+  // ----- Listening: every sound, colour and knock on the beat
+  let due = 0; // when the current note should sound, so small delays never add up
   const sing = () => {
-    const pace = notes[n].beats * beat();
-    strike(BAR.get(notes[n].note).index, 0.9);
+    const pace = notes[n].beats * beat(), more = n + 1 < notes.length;
+    strike(barOf(n), 0.9);
+    hop(pace);
+    if (more) {
+      land(barOf(n + 1), pace);
+      const move = Math.min(560, pace), k = n + 1;
+      if (move < pace) setTimeout(() => { if (listening && goal === k - 1) glide(k, move); }, pace - move); else glide(k, pace);
+    } else putDown();
     timer = setTimeout(() => {
-      if (forward(Math.min(pace, (notes[n + 1]?.beats ?? 9) * beat()))) sing(); else quiet();
-    }, pace);
+      if (!more) { quiet(); return; }
+      n += 1;
+      light();
+      sing();
+    }, Math.max(0, (due += pace) - performance.now()));
   };
   const restart = (lines, isListening) => {
     clearTimeout(timer);
     cancelAnimationFrame(frame);
     frame = 0;
-    quick = false;
     listening = isListening;
     stage.classList.toggle('listening', listening);
     hear.innerHTML = listening ? ICONS.stop : ICONS.speaker;
     hear.setAttribute('aria-label', listening ? 'Parar' : 'Ouvir');
     load(lines);
+    land(barOf(n), listening ? 500 : 0);
   };
   const quiet = () => restart(song.parts[part], false); // back to the start, ready to play
   const hearIt = () => {
     if (listening) { quiet(); return; }
     if (finished) return;
     restart(song.parts.flat(), true);
-    timer = setTimeout(sing, 450);
+    due = performance.now() + 500;
+    timer = setTimeout(sing, 500);
   };
 
   load(song.parts[part], at);
-  return { press, hearIt, stop() { cancelAnimationFrame(frame); clearTimeout(timer); stage.classList.remove('listening'); } };
+  land(barOf(n), 0);
+  return { press, hearIt, stop() { listening = false; cancelAnimationFrame(frame); clearTimeout(timer); putDown(); stage.classList.remove('listening'); } };
 }
 
 function finishPart() {
@@ -439,7 +502,9 @@ function finishPart() {
 
 let picked = 0;      // the bar being coloured in "Pais"
 
-const portrait = (id) => `<span class="face" style="background:${AVATARS[id].back}">${AVATARS[id].art}</span>`;
+const personFace = (p) => `<span class="face whole" style="background:${CHOICES.back.colors[p.back]}">${drawPerson(p)}</span>`;
+const portrait = (id, p = person) => (id === 'person' ? personFace(p) : `<span class="face" style="background:${AVATARS[id].back}">${AVATARS[id].art}</span>`);
+const MALLET = `<div class="mallet" aria-hidden="true"><i></i><svg class="arm" viewBox="0 0 120 300"><path d="M30 30 108 330" stroke="#B9773F" stroke-width="13" stroke-linecap="round"/><path d="M34 60 104 330" stroke="#E0AA70" stroke-width="4" stroke-linecap="round"/><circle cx="30" cy="30" r="25" fill="#5E3823"/><path d="M14 27C15 18 21 13 29 12" fill="none" stroke="#A9744F" stroke-width="5.500" stroke-linecap="round"/></svg></div>`;
 const menu = () => `<nav class="menu" aria-label="Menu">${G.tall ? '' : `<button class="who" data-go="profile" aria-label="Mudar o nome e o desenho">${portrait(avatar)}<span>${safeText(name)}</span></button>`}${[['songs', 'Músicas', ICONS.songs], ['free', 'Xilofone', ICONS.xylo], ['settings', 'Pais', ICONS.gear]]
   .map(([id, text, icon]) => `<button data-go="${id}" class="${view === id ? 'on' : ''} ${id === 'settings' ? 'last' : ''}">${icon}${text}</button>`).join('')}</nav>`;
 const closeButton = (go) => `<button class="round" data-go="${go}" aria-label="Voltar">${ICONS.close}</button>`;
@@ -453,13 +518,21 @@ const VIEWS = {
       <p class="gift-hello">Feliz Natal${name ? `,<br>${safeText(name)}` : ''}!</p>
       <div class="gift-wrap"><div class="gift-bars" aria-hidden="true">${BARS.map((b, i) => `<i style="background:${b.color};height:${100 - i * 5}%;--i:${i}"></i>`).join('')}</div>${GIFT}<div class="gift-tag">${name ? `Para ${name === giftName ? 'a ' : ''}${safeText(name)}` : '♥'}</div></div></div>`,
 
-  // Who plays: a name and one of the characters.
+  // Who plays: a name, and one of the animals or a character of their own.
   profile() {
     const first = !store.get('ready') && !giftName;
+    const mine = draftPerson
+      ? `<button data-avatar="person" aria-label="O meu boneco" aria-pressed="${draft === 'person'}">${personFace(draftPerson)}<span class="edit">${ICONS.pencil}</span></button>`
+      : `<button class="add" data-do="maker" aria-label="Criar um boneco">${ICONS.plus}<span>Criar</span></button>`;
     return `<div class="sheet scroll">${first ? '' : closeButton('songs')}<h2>Quem vai tocar?</h2>
-      <div class="ask"><input type="text" id="who" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Nome" placeholder="Nome" value="${safeText(name)}"><button class="cta" data-do="ready">${ICONS.check}${first ? 'Começar' : 'Guardar'}</button></div>
-      <div class="faces">${Object.entries(AVATARS).map(([id, a]) => `<button data-avatar="${id}" aria-label="${a.name}" aria-pressed="${id === draft}">${portrait(id)}</button>`).join('')}</div></div>`;
+      <div class="ask"><input type="text" id="who" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Nome" placeholder="Nome" value="${safeText(draftName)}"><button class="cta" data-do="ready">${ICONS.check}${first ? 'Começar' : 'Guardar'}</button></div>
+      <div class="faces">${mine}${Object.entries(AVATARS).map(([id, a]) => `<button data-avatar="${id}" aria-label="${a.name}" aria-pressed="${id === draft}">${portrait(id)}</button>`).join('')}</div></div>`;
   },
+
+  // Making a character: every choice is shown on the character itself.
+  maker: () => `<div class="maker"><button class="round" data-do="unmade" aria-label="Voltar">${ICONS.close}</button><div class="pills"><button class="pill good" data-do="made">${ICONS.check}Pronto</button></div>
+      <div class="model">${personFace(making)}</div>
+      <div class="choices scroll">${Object.entries(CHOICES).map(([key, c]) => `<h3>${c.title}</h3><div class="picks">${(c.items ?? c.colors).map((x, i) => `<button data-pick="${key}:${i}" class="${c.items ? '' : 'dot'}" ${c.items ? '' : `style="background:${x}"`} aria-label="${c.items ? x : `${c.title} ${i + 1}`}" aria-pressed="${making[key] === i}">${c.items ? personFace({ ...making, [key]: i }) : ''}</button>`).join('')}</div>`).join('')}</div></div>`,
 
   songs() {
     const list = theme === 'fav' ? favourites.map(findSong).filter(Boolean) : [...SONGS, ...mySongs].filter((s) => s.theme === theme);
@@ -476,12 +549,13 @@ const VIEWS = {
   },
 
   play() {
-    const deck = G.tall ? Math.round(clamp(190, G.H * 0.27, 250)) + G.bottom : 156 + Math.max(0, G.bottom - 10);
+    // Sideways, the xylophone takes most of the height.
+    const deck = G.tall ? Math.round(clamp(190, G.H * 0.27, 250)) + G.bottom : G.H - 148;
     const width = G.W - sideLeft() - sideRight() - 24;
     return `<div class="flow"></div>${closeButton('songs')}
-      <div class="pills"><button class="pill slower ${slow ? 'on' : ''}" data-do="slow" aria-pressed="${slow}">${ICONS.slow}Lento</button><button class="round-b" data-do="hear" aria-label="Ouvir">${ICONS.speaker}</button></div>
+      <div class="pills"><button class="round-b slower ${slow ? 'on' : ''}" data-do="slow" aria-label="Mais devagar" aria-pressed="${slow}">${ICONS.slow}</button><button class="round-b" data-do="hear" aria-label="Ouvir">${ICONS.speaker}</button></div>
       <div class="scene" style="bottom:${deck}px">${G.tall ? `<div class="hero">${ART[song.art]}</div>` : ''}${wordsOn ? '<p class="words"></p>' : ''}<div class="beads" aria-hidden="true"></div></div>
-      <div class="deck" style="height:${deck}px;padding-left:${sideLeft() + 12}px">${xylophone(width, deck - 18 - Math.max(20, G.bottom + 8), { names: false })}</div>`;
+      <div class="deck" style="height:${deck}px;padding-left:${sideLeft() + 12}px">${xylophone(width, deck - 18 - Math.max(20, G.bottom + 8), { names: false })}${MALLET}</div>`;
   },
 
   done() {
@@ -522,7 +596,11 @@ const AFTER = {
 // ---------- What the buttons do ----------
 
 let deleting = '';   // the song waiting for a second tap
-let draft = avatar;  // the character chosen but not saved yet
+// What was chosen in the profile but not saved yet.
+let draft = avatar;
+let draftName = name;
+let draftPerson = person;
+let making = { ...FIRST_PERSON };
 
 function pickTheme(id) {
   theme = id;
@@ -534,7 +612,7 @@ function pickTheme(id) {
 const ACTIONS = {
   go(id) {
     if (id === 'settings') { picked = 0; store.set('settings-seen', 'yes'); }
-    if (id === 'profile') draft = avatar;
+    if (id === 'profile') { draft = avatar; draftName = name; draftPerson = person; }
     show(id);
   },
   play: openSong,
@@ -564,8 +642,19 @@ const ACTIONS = {
     viewBox.querySelectorAll('[data-picture]').forEach((el) => el.setAttribute('aria-pressed', el.dataset.picture === art));
   },
   avatar(id) {
+    if (id === 'person' && draft === 'person') { DO.maker(); return; } // tapping it again changes it
     draft = id;
     viewBox.querySelectorAll('[data-avatar]').forEach((el) => el.setAttribute('aria-pressed', el.dataset.avatar === id));
+  },
+  pick(choice) {
+    const [key, i] = choice.split(':');
+    making = { ...making, [key]: Number(i) };
+    viewBox.querySelector('.model').innerHTML = personFace(making);
+    viewBox.querySelectorAll('[data-pick]').forEach((el) => {
+      const [k, x] = el.dataset.pick.split(':');
+      el.setAttribute('aria-pressed', making[k] === Number(x));
+      if (CHOICES[k].items) el.innerHTML = personFace({ ...making, [k]: Number(x) });
+    });
   },
   paint(id) {
     setPaints(BARS.map((bar, i) => (i === picked ? id : bar.paint)));
@@ -587,11 +676,21 @@ const DO = {
     button.classList.toggle('on', slow);
     button.setAttribute('aria-pressed', slow);
   },
+  maker() {
+    draftName = $('#who').value;
+    $('#who').blur();
+    making = { ...(draftPerson ?? FIRST_PERSON) };
+    show('maker');
+  },
+  made() { draftPerson = making; draft = 'person'; show('profile'); },
+  unmade: () => show('profile'),
   ready() {
     name = $('#who').value.trim();
     avatar = draft;
+    person = draftPerson;
     $('#who').blur();
     store.set('name', name);
+    store.set('person', JSON.stringify(person));
     store.set('avatar', avatar);
     store.set('ready', 'yes');
     show('songs');
@@ -602,7 +701,7 @@ const DO = {
   songs: () => show('songs'),
   undo() { stopTake(); take.pop(); showTake(); },
   replay: playTake,
-  keep() { stopTake(); takePicture = PICTURES[mySongs.length % PICTURES.length]; show('save'); },
+  keep() { stopTake(); takePicture = PICTURES[(mySongs.length * 5) % PICTURES.length]; show('save'); },
   save: saveTake,
   gift: openGift,
   reset() { setPaints(CONFIG.bars.map((bar) => bar.paint)); store.set('paints', ''); picked = 0; show('settings', { again: true }); },

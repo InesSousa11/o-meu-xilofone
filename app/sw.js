@@ -6,7 +6,7 @@
 
 const CACHE = 'xilofone';
 const FILES = [
-  './', 'style.css', 'app.js', 'config.js', 'songs.js', 'art.js', 'avatars.js', 'audio.js',
+  './', 'style.css', 'app.js', 'config.js', 'songs.js', 'art.js', 'avatars.js', 'person.js', 'audio.js',
   'fonts/outfit.woff2', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
