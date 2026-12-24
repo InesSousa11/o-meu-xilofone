@@ -9,7 +9,7 @@ const BAR = new Map(BARS.map((bar) => [bar.note, bar]));
 const CREAM = '#FFF6E6';
 const PINE = '#17493B';
 const PAPER = '#FFFDF8';
-const VERSION = 2;
+const VERSION = 3;
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const store = {
@@ -207,6 +207,7 @@ const TINTS = {
   duck: '#C9E9F6', balloon: '#FFDFB5', star: '#35477F', cow: '#CDE7BF', guitar: '#F9D3C6', bell: '#D9D0F0',
   bread: '#FBE3C0', bus: '#CFE6F5', sun: '#CBEAF7', boat: '#D3ECD9', santa: '#CFE7D6', sheep: '#CDE7BF',
   angel: '#F8DCE6', tree: '#F6D9D3', rainbow: '#CFE9F8', trumpet: '#E3D8F3', moon: '#35477F', heart: '#FCDCE7',
+  shark: '#CFEAF5', hat: '#F7DDE3', flower: '#D6EFD3', banjo: '#FBE0C6', bird: '#D2EAF7', blocks: '#F3E6CF', mountain: '#DCE6F5',
 };
 const NIGHT = ['star', 'moon'];
 
@@ -216,7 +217,7 @@ let theme = THEMES.some((t) => t.id === store.get('theme')) ? store.get('theme')
 function makeCard(art, text, action) {
   const card = document.createElement('button');
   card.className = `card ${NIGHT.includes(art) ? 'night' : ''}`;
-  card.style.background = TINTS[art] || '#F3E3C8';
+  card.style.background = TINTS[art];
   const picture = document.createElement('div');
   picture.className = 'card-art';
   picture.innerHTML = ART[art];
@@ -514,22 +515,19 @@ function buildStrip() {
   strip.append(mallet);
 }
 
-// The panel with the small xylophone, at the bottom of the song screen.
-const panelColor = (bar) => (bar.paint === 'white' ? '#FFE7BF' : PAPER);
-
 function startSong(newMode, partIndex = 0) {
   const lines = newMode === 'listen' ? song.parts.flat() : song.parts[partIndex];
-  const first = BAR.get(lines[0][0].note);
-  show('song', first.color, panelColor(first));
+  // One calm colour for the whole song. Only the ring around the drawing changes,
+  // because a whole screen that keeps changing colour is hard on the eyes.
+  show('song', TINTS[song.art], PAPER);
   mode = newMode;
   part = partIndex;
   notes = lines.flatMap((line) => line.map((note, i) => ({ ...note, line, i })));
   at = 0;
   finishing = false;
   lastTap = performance.now();
-  $('#stage').querySelectorAll('.wash').forEach((el) => el.remove());
-  $('#stage').style.backgroundColor = first.color;
-  $('#stage').classList.toggle('listening', mode === 'listen');
+  $('#stage').style.backgroundColor = TINTS[song.art];
+  $('#stage').classList.toggle('night', NIGHT.includes(song.art));
   $('#words').replaceChildren();
   showNote();
   if (mode === 'listen') timer = setTimeout(listenStep, 700);
@@ -561,7 +559,7 @@ function showNote() {
   const note = notes[at];
   const bar = BAR.get(note.note);
   const stage = $('#stage');
-  stage.style.setProperty('--ink', bar.ink);
+  stage.style.setProperty('--note', bar.color);
   stage.dataset.note = note.note;
   stage.classList.toggle('pale', bar.paint === 'white');
   showWords(note);
@@ -569,35 +567,18 @@ function showNote() {
   const strip = $('#strip');
   [...strip.querySelectorAll('.bar')].forEach((el, i) => el.classList.toggle('now', i === bar.index));
   mallet.style.setProperty('--i', bar.index);
-
-  const previous = at > 0 ? notes[at - 1].note : note.note;
-  if (previous !== note.note) wash(bar);
 }
 
-// The new colour grows out of the bar that has to be hit.
-function wash(bar) {
-  const stage = $('#stage');
-  const settle = () => { stage.style.backgroundColor = bar.color; if (current === 'song') paint(bar.color, panelColor(bar)); };
-  const el = document.createElement('div');
-  el.className = 'wash';
-  el.style.backgroundColor = bar.color;
-  const place = `${((bar.index + 0.5) / BARS.length) * 100}% 88%`;
-  const run = animate(el, [
-    { clipPath: `circle(0% at ${place})` }, { clipPath: `circle(150% at ${place})` },
-  ], { duration: 380, easing: 'ease-in-out', fill: 'forwards' });
-  if (!run) { settle(); return; }
-  $('#words').before(el);
-  run.onfinish = () => { if (el.isConnected) { settle(); el.remove(); } };
-}
-
-function hop() {
+// The drawing hops on every note. The faster the notes, the smaller the hop.
+function hop(milliseconds) {
+  const size = Math.min(1, Math.max(0.2, (milliseconds - 200) / 500));
   animate($('#stage-art'), [
-    { transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-9%) rotate(-5deg)' },
-    { transform: 'translateY(0) rotate(3deg)' }, { transform: 'translateY(0) rotate(0)' },
-  ], { duration: 380, easing: 'ease-out' });
-  animate($('#ring'), [
-    { transform: 'scale(.9)', opacity: 0.9 }, { transform: 'scale(1.55)', opacity: 0 },
-  ], { duration: 520, easing: 'ease-out' });
+    { transform: 'none' }, { transform: `translateY(${-8 * size}%) rotate(${-4 * size}deg)` },
+    { transform: `rotate(${2 * size}deg)` }, { transform: 'none' },
+  ], { duration: 420, easing: 'ease-out' });
+  animate($('#halo'), [
+    { transform: 'none' }, { transform: `scale(${1 + 0.05 * size})` }, { transform: 'none' },
+  ], { duration: 420, easing: 'ease-out' });
 }
 
 function tapStage() {
@@ -605,9 +586,9 @@ function tapStage() {
   // does nothing after its first touch.
   const now = performance.now();
   if (mode !== 'play' || finishing || now - lastTap < 250) return;
+  hop(now - lastTap);
   lastTap = now;
   if (soundOn) playNote(notes[at].note, { volume: 0.6 });
-  hop();
   if (at + 1 < notes.length) { at += 1; showNote(); return; }
   finishing = true;
   timer = setTimeout(celebrate, 650);
@@ -615,11 +596,12 @@ function tapStage() {
 
 function listenStep() {
   const note = notes[at];
+  const length = note.beats * (60000 / song.bpm);
   playNote(note.note, { volume: 0.9 });
-  hop();
+  hop(length);
   timer = setTimeout(() => {
     if (at + 1 < notes.length) { at += 1; showNote(); listenStep(); } else show('intro');
-  }, note.beats * (60000 / song.bpm));
+  }, length);
 }
 
 function stopTimer() {

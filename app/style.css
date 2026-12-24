@@ -206,29 +206,33 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 
 /* ---------- Song: playing ---------- */
 
-.stage { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; --ink: #fff; }
-.stage > :not(.wash) { position: relative; z-index: 1; }
-.wash { position: absolute; inset: 0; z-index: 0; }
+.stage { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
+.stage.night { color: #FFF3CF; }
+.strip { position: relative; }
 
 .words {
   min-height: calc(var(--top) + 156px);
   padding: calc(var(--top) + 70px) 18px 0;
-  color: var(--ink); text-align: center;
+  text-align: center;
   font-size: clamp(25px, 7.4vw, 34px); line-height: 1.35; font-weight: 800;
 }
 .word { display: inline-block; white-space: nowrap; }
 .syllable { position: relative; border-radius: .2em; }
 .syllable.now { z-index: 1; background: var(--paper); color: #3B2A22; box-shadow: 0 0 0 .05em var(--paper); }
 
-/* A white bar: the white paper pieces need another colour to be seen. */
-.stage.pale .syllable.now { background: #3B2A22; color: #fff; box-shadow: 0 0 0 .05em #3B2A22; }
-.stage.pale .disc, .stage.pale .strip { background: #FFE7BF; }
-.stage.pale .ring { border-color: #FFE7BF; }
-
 .middle { flex: 1; min-height: 0; display: grid; place-items: center; }
 .middle > * { grid-area: 1 / 1; }
-.middle .disc, .ring { --size: min(64vw, 36dvh); }
-.ring { width: var(--size); height: var(--size); border-radius: 50%; border: 10px solid var(--paper); opacity: 0; }
+.middle .disc { --size: min(50vw, 29dvh); padding: calc(var(--size) * .11); box-shadow: none; }
+
+/* The colour to play. It fades gently, and in fast songs the colours melt together. */
+.halo {
+  --size: min(74vw, 42dvh);
+  width: var(--size); height: var(--size); border-radius: 50%;
+  background-color: var(--note); transition: background-color .45s ease-out;
+  box-shadow: 0 6px 0 rgba(74, 44, 20, .14);
+}
+.stage.pale .disc { box-shadow: 0 0 0 3px rgba(74, 44, 20, .16); }
+.stage.pale .halo { box-shadow: 0 6px 0 rgba(74, 44, 20, .14), inset 0 0 0 3px rgba(74, 44, 20, .16); }
 
 .strip {
   height: calc(24dvh + var(--bottom)); min-height: 130px; flex: none;
@@ -237,9 +241,10 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
   background: var(--paper);
   border-radius: 34px 34px 0 0;
 }
-.strip .bar { border-radius: 10px; opacity: .24; box-shadow: none; transition: opacity .2s, transform .2s; }
+.strip .bar { border-radius: 10px; opacity: .24; box-shadow: none; transition: opacity .3s, transform .3s; }
 .strip .bar.pale { opacity: .5; box-shadow: inset 0 0 0 2px rgba(74, 44, 20, .18); }
 .strip .bar.now { opacity: 1; transform: scale(1.12, 1.07); box-shadow: var(--cut); }
+.strip .bar.pale.now { box-shadow: var(--cut), inset 0 0 0 2px rgba(74, 44, 20, .3); }
 .mallet {
   position: absolute; z-index: 2; width: 74px; height: 74px;
   /* The head of the mallet sits over the centre of the bar. */
@@ -380,5 +385,6 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .halo { transition-duration: .45s !important; }
   .snow, .confetti { display: none; }
 }

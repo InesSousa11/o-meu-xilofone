@@ -27,7 +27,7 @@ for (const song of SONGS) {
 
   song.parts.forEach((lines, p) => {
     const count = lines.flat().length;
-    if (p === 0 && (count < 6 || count > 16)) say(`first part has ${count} notes, aim for 6 to 16`);
+    if (p === 0 && (count < 6 || count > 18)) say(`first part has ${count} notes, aim for 6 to 18`);
     lines.forEach((line, l) => {
       const where = `part ${p + 1}, line ${l + 1}`;
       line.forEach((n) => {

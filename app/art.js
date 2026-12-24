@@ -197,6 +197,74 @@ export const ART = {
     ${eyes(80, 120, 90)}
     <circle cx="65" cy="104" r="8" fill="#FF9CC0"/><circle cx="135" cy="104" r="8" fill="#FF9CC0"/>
     ${smile(100, 106)}`),
+
+  shark: svg(`
+    <path d="M96 40 C100 20 116 10 132 10 C128 26 130 40 138 52Z" fill="#3E8FC4"/>
+    <path d="M170 96 C182 84 190 66 192 52 C178 58 166 68 160 80 C166 104 172 118 190 132 C192 118 184 104 170 96Z" fill="#3E8FC4"/>
+    <path d="M10 104 C14 62 58 36 100 38 C140 40 166 66 172 96 C164 132 130 156 92 156 C50 156 14 138 10 104Z" fill="#5BAEE0"/>
+    <path d="M12 116 C40 128 90 130 150 126 C136 146 114 156 92 156 C54 156 20 142 12 116Z" fill="#F2FAFF"/>
+    <path d="M108 122 C116 142 112 160 98 174 C90 160 88 140 92 124Z" fill="#3E8FC4"/>
+    <circle cx="52" cy="84" r="8" fill="${INK}"/><circle cx="55" cy="81" r="2.700" fill="#fff"/>
+    <circle cx="66" cy="102" r="8" fill="#F29AB0" opacity=".7"/>
+    <path d="M22 110 Q38 126 58 116" fill="none" stroke="${INK}" stroke-width="4.500" stroke-linecap="round"/>
+    <path d="M96 80 V98 M108 78 V98" stroke="#3E8FC4" stroke-width="5" stroke-linecap="round"/>`),
+
+  hat: svg(`
+    <path d="M52 40 Q52 26 66 26 H134 Q148 26 148 40 V140 H52Z" fill="#3E3551"/>
+    <path d="M52 40 Q52 26 66 26 H84 V140 H52Z" fill="#544770"/>
+    <rect x="52" y="112" width="96" height="26" fill="#E5383B"/>
+    <ellipse cx="100" cy="148" rx="82" ry="22" fill="#3E3551"/><ellipse cx="100" cy="142" rx="82" ry="20" fill="#544770"/>
+    <path d="M52 128 H148 V138 C136 146 64 146 52 138Z" fill="#B7222C"/>
+    <path d="M100 100 L106 113 L120 115 L110 125 L112 139 L100 132 L88 139 L90 125 L80 115 L94 113Z" fill="#FFCE1F"/>
+    <circle cx="84" cy="72" r="8" fill="#fff"/><circle cx="116" cy="72" r="8" fill="#fff"/><circle cx="85" cy="73" r="4.500" fill="${INK}"/><circle cx="117" cy="73" r="4.500" fill="${INK}"/>
+    <path d="M89 88 Q100 99 111 88" fill="none" stroke="#fff" stroke-width="4.500" stroke-linecap="round"/>`),
+
+  flower: svg(`
+    <path d="M100 116 C96 146 98 168 100 192" fill="none" stroke="#3DAA4F" stroke-width="10" stroke-linecap="round"/>
+    <path d="M100 168 C74 168 58 154 54 136 C78 134 96 146 100 168Z" fill="#55BF66"/><path d="M100 178 C124 176 140 164 144 146 C122 146 104 156 100 178Z" fill="#3DAA4F"/>
+    <g fill="#F277A8">${[0, 60, 120, 180, 240, 300].map((r) => `<ellipse cx="100" cy="40" rx="23" ry="32" transform="rotate(${r} 100 80)"/>`).join('')}</g>
+    <circle cx="100" cy="80" r="33" fill="#FFCE1F"/>
+    ${eyes(89, 111, 76, 5)}
+    <circle cx="79" cy="87" r="5.500" fill="#FF9E5E" opacity=".8"/><circle cx="121" cy="87" r="5.500" fill="#FF9E5E" opacity=".8"/>
+    ${smile(100, 87, 9)}`),
+
+  banjo: svg(`
+    <g transform="rotate(28 100 100)">
+      <rect x="91" y="-6" width="18" height="100" rx="5" fill="#8A5433"/><rect x="84" y="-20" width="32" height="26" rx="7" fill="#6B4027"/>
+      <circle cx="80" cy="-13" r="5" fill="#F2C14E"/><circle cx="80" cy="0" r="5" fill="#F2C14E"/><circle cx="120" cy="-13" r="5" fill="#F2C14E"/><circle cx="120" cy="0" r="5" fill="#F2C14E"/>
+      <circle cx="100" cy="132" r="56" fill="#C97C33"/><circle cx="100" cy="132" r="45" fill="#FFF3DC"/>
+      <path d="M95 6 V156 M100 6 V156 M105 6 V156" stroke="#B9A98F" stroke-width="1.800"/><rect x="84" y="154" width="32" height="7" rx="3.500" fill="#8A5433"/>
+      ${eyes(80, 120, 122, 6)}
+      <circle cx="70" cy="135" r="6.500" fill="#FF9E7A" opacity=".7"/><circle cx="130" cy="135" r="6.500" fill="#FF9E7A" opacity=".7"/>
+      ${smile(100, 133, 11)}
+    </g>`),
+
+  bird: svg(`
+    <path d="M18 158 C62 146 138 146 186 158" fill="none" stroke="#8A5433" stroke-width="11" stroke-linecap="round"/><path d="M158 150 C166 134 182 132 190 136 C186 150 172 156 158 150Z" fill="#55BF66"/>
+    <path d="M150 104 L190 82 L184 122Z" fill="#D9582B"/>
+    <path d="M100 40 C140 40 164 70 162 102 C160 134 134 152 102 152 C68 152 42 130 42 96 C42 62 66 40 100 40Z" fill="#F4803E"/>
+    <path d="M80 86 C104 84 118 104 114 126 C110 142 96 150 84 150 C62 144 46 128 43 106 C52 94 66 86 80 86Z" fill="#FFE3C2"/>
+    <path d="M112 92 C136 84 156 96 158 116 C146 130 122 130 114 116 C110 108 109 100 112 92Z" fill="#D9582B"/>
+    <path d="M46 76 L16 84 L44 96Z" fill="#FFCE1F"/>
+    <circle cx="72" cy="74" r="7" fill="${INK}"/><circle cx="74.500" cy="71.500" r="2.400" fill="#fff"/>
+    <path d="M86 150 V164 M108 151 V165" stroke="#C77F12" stroke-width="6" stroke-linecap="round"/>
+    <path d="M22 60 V34 L40 29 V55" fill="none" stroke="${INK}" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="17" cy="60" rx="7" ry="5" fill="${INK}"/><ellipse cx="35" cy="55" rx="7" ry="5" fill="${INK}"/>`),
+
+  blocks: svg(`
+    <rect x="24" y="106" width="72" height="72" rx="12" fill="#4CC3EE"/><rect x="104" y="106" width="72" height="72" rx="12" fill="#3DAA4F"/><rect x="64" y="26" width="72" height="72" rx="12" fill="#FFCE1F"/>
+    <g fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="5"><rect x="33" y="115" width="54" height="54" rx="7"/><rect x="113" y="115" width="54" height="54" rx="7"/><rect x="73" y="35" width="54" height="54" rx="7"/></g>
+    ${eyes(89, 111, 58, 5)}${smile(100, 69, 9)}
+    <path d="M60 128 L65 138 L76 139 L68 147 L70 158 L60 152 L50 158 L52 147 L44 139 L55 138Z" fill="#fff"/>
+    <path d="M140 160 C122 148 122 130 134 130 C138 130 140 134 140 136 C140 134 142 130 146 130 C158 130 158 148 140 160Z" fill="#fff"/>`),
+
+  mountain: svg(`
+    <circle cx="156" cy="46" r="22" fill="#FFCE1F"/>
+    <path d="M116 172 L152 92 Q158 82 165 92 L196 160 Q200 172 188 172Z" fill="#7FA7C9"/>
+    <path d="M10 160 L84 32 Q92 20 100 32 L168 158 Q174 172 160 172 H20 Q4 172 10 160Z" fill="#5F8DB5"/>
+    <path d="M62 70 L84 32 Q92 20 100 32 L121 71 L108 82 L98 70 L86 84 L76 72Z" fill="#fff"/>
+    ${eyes(76, 108, 114, 6.5)}
+    <circle cx="62" cy="129" r="8" fill="#F2A9B8" opacity=".7"/><circle cx="122" cy="129" r="8" fill="#F2A9B8" opacity=".7"/>
+    ${smile(92, 128)}`),
 };
 
 const line = (d, w = 8) =>

@@ -18,7 +18,7 @@
 export const THEMES = [
   { id: 'kids', name: 'Crianças', art: 'duck' },
   { id: 'xmas', name: 'Natal', art: 'tree' },
-  { id: 'classic', name: 'Clássicas', art: 'trumpet' },
+  { id: 'famous', name: 'Famosas', art: 'trumpet' },
   { id: 'mine', name: 'As minhas', art: 'heart' },
 ];
 
@@ -288,10 +288,29 @@ const SOURCE = [
     ],
   },
 
-  // ---------- Classics ----------
+  // ---------- Famous tunes ----------
+  // Only tunes that are old enough, or traditional, so nobody owns them.
+  {
+    // The old summer camp song. The words here are our own.
+    id: 'tubarao',
+    theme: 'famous',
+    title: 'Bebé Tubarão',
+    art: 'shark',
+    bpm: 100,
+    parts: [
+      [
+        'C Be- | D bé | F:0.5 tu- | F:0.5 ba- | F rão, | F:0.5 tu | F:0.5 ru | F:0.5 tu | F:1.5 ru',
+        'C be- | D bé | F:0.5 tu- | F:0.5 ba- | F rão, | F:0.5 tu | F:0.5 ru | F:0.5 tu | F:1.5 ru',
+      ],
+      [
+        'C be- | D bé | F:0.5 tu- | F:0.5 ba- | F rão, | F:0.5 tu | F:0.5 ru | F:0.5 tu | F:1.5 ru',
+        'F be- | F bé | F:0.5 tu- | F:0.5 ba- | E:3 rão!',
+      ],
+    ],
+  },
   {
     id: 'hino',
-    theme: 'classic',
+    theme: 'famous',
     title: 'Hino da Alegria',
     art: 'rainbow',
     bpm: 112,
@@ -301,8 +320,47 @@ const SOURCE = [
     ],
   },
   {
+    // Offenbach
+    id: 'cancan',
+    theme: 'famous',
+    title: 'Can-Can',
+    art: 'hat',
+    bpm: 132,
+    parts: [
+      ['C:2 | D | F | E | D | G:2 | G:2', 'G | A | E | F | D:2 | D:2'],
+      ['D | F | E | D', "C | C' | B | A | G | F | E | D | C:3"],
+    ],
+  },
+  {
+    // Vivaldi
+    id: 'primavera',
+    theme: 'famous',
+    title: 'A Primavera',
+    art: 'flower',
+    bpm: 100,
+    parts: [
+      ['C | E | E | E | D:0.5 | C:0.5 | G:3', 'G:0.5 | F:0.5 | E | E | E | D:0.5 | C:0.5 | G:3'],
+      ['G:0.5 | F:0.5 | E | F:0.5 | G:0.5 | F | E | D:2', 'G:0.5 | F:0.5 | E | F:0.5 | G:0.5 | F | E | D | C:3'],
+    ],
+  },
+  {
+    id: 'susanna',
+    theme: 'famous',
+    title: 'Oh! Susanna',
+    art: 'banjo',
+    bpm: 120,
+    parts: [
+      ['C:0.5 | D:0.5 | E | G | G:1.5 | A:0.5 | G | E | C:1.5 | D:0.5', 'E | E | D | C | D:3'],
+      ['C:0.5 | D:0.5 | E | G | G:1.5 | A:0.5 | G | E | C:1.5 | D:0.5', 'E | E | D | D | C:3'],
+      [
+        'F:2 | F:2 | A | A:2 | A', 'G | G | E | C | D:3',
+        'C:0.5 | D:0.5 | E | G | G:1.5 | A:0.5 | G | E | C:1.5 | D:0.5', 'E | E | D | D | C:4',
+      ],
+    ],
+  },
+  {
     id: 'santos',
-    theme: 'classic',
+    theme: 'famous',
     title: 'When the Saints',
     art: 'trumpet',
     bpm: 168,
@@ -316,8 +374,44 @@ const SOURCE = [
     ],
   },
   {
+    // "Morning Mood", by Grieg: the sunrise music of so many cartoons.
+    id: 'manha',
+    theme: 'famous',
+    title: 'Manhã',
+    art: 'bird',
+    bpm: 112,
+    parts: [
+      ['G | E | D | C | D | E', 'G | E | D | C | D:0.5 | E:0.5 | D | E'],
+      ['G | E | G | A | E | A', 'G | E | D | C:4'],
+    ],
+  },
+  {
+    // A Russian folk song, known everywhere from a game with falling blocks.
+    id: 'korobeiniki',
+    theme: 'famous',
+    title: 'Korobeiniki',
+    art: 'blocks',
+    bpm: 132,
+    parts: [
+      ['A:2 | E | F | G:2 | F | E', 'D:2 | D | F | A:2 | G | F'],
+      ['E:3 | F | G:2 | A:2', 'F:2 | D:2 | D:4'],
+    ],
+  },
+  {
+    // Dvořák
+    id: 'largo',
+    theme: 'famous',
+    title: 'Largo do Novo Mundo',
+    art: 'mountain',
+    bpm: 72,
+    parts: [
+      ['E:1.5 | G:0.5 | G:2 | E:1.5 | D:0.5 | C:2', 'D | E | G:1.5 | E:0.5 | D:4'],
+      ['E:1.5 | G:0.5 | G:2 | E:1.5 | D:0.5 | C:2', 'D | E | D:1.5 | C:0.5 | C:4'],
+    ],
+  },
+  {
     id: 'embalar',
-    theme: 'classic',
+    theme: 'famous',
     title: 'Canção de Embalar',
     art: 'moon',
     bpm: 80,
