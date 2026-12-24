@@ -5,7 +5,7 @@ import { AVATARS } from './avatars.js';
 import { CHOICES, FIRST_PERSON, LIGHT, READY_PERSON, drawPerson, savedPerson } from './person.js';
 import { wakeAudio, sleepAudio, playNote, playRun } from './audio.js';
 
-const VERSION = 8;
+const VERSION = 9;
 const CREAM = '#FFF6E6';
 const PINE = '#17493B';
 const $ = (selector) => document.querySelector(selector);
@@ -47,8 +47,6 @@ const setPaints = (paints) => paints.forEach((paint, i) => Object.assign(BARS[i]
 setPaints(store.read('paints', isPaints, CONFIG.bars.map((bar) => bar.paint)));
 
 let favourites = store.read('favourites', (v) => Array.isArray(v) && v.every((x) => typeof x === 'string'), []);
-let soundOn = store.get('sound') !== 'off';
-let wordsOn = store.get('words') !== 'off';
 let theme = 'kids'; // the app always opens on the children's songs
 
 // ---------- The screen ----------
@@ -176,8 +174,7 @@ function xylophone(w, h, { names = true, lit = -1 } = {}) {
     const box = `x="${x}" y="${y}" width="${bw}" height="${bh}" rx="${radius}"`;
     const screw = (cy) => `<circle cx="${cx}" cy="${cy + 1.5}" r="7.5" fill="#000" opacity=".2"/><circle cx="${cx}" cy="${cy}" r="7" fill="#E4E9ED"/><path d="M${cx - 3.5} ${cy}h7" stroke="#8E9AA5" stroke-width="2" stroke-linecap="round"/>`;
     return `<g class="bar ${i === lit ? 'lit' : ''}" data-bar="${i}"><rect x="${x}" y="${y + 5}" width="${bw}" height="${bh}" rx="${radius}" fill="#000" opacity=".2"/><rect class="metal" ${box} fill="${b.color}"/><rect ${box} fill="url(#${id}s)"/>
-      ${b.paint === 'white' ? `<rect ${box} fill="none" stroke="#4A2C14" stroke-opacity=".2" stroke-width="2"/>` : ''}
-      <rect class="rim" x="${x + 1}" y="${y + 1}" width="${bw - 2}" height="${bh - 2}" rx="${radius - 1}" fill="none" stroke="#33261F" stroke-width="7"/>${screw(y + Math.min(32, h * 0.1))}${screw(y + bh - Math.min(32, h * 0.1))}
+      ${screw(y + Math.min(32, h * 0.1))}${screw(y + bh - Math.min(32, h * 0.1))}
       ${names ? `<text x="${cx}" y="${h / 2 + 8}" text-anchor="middle" font-size="${clamp(16, bw * 0.29, 23)}" font-weight="700" fill="${b.ink}">${b.label}</text>` : ''}</g>`;
   };
   return `<svg class="xylo" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs>
@@ -317,7 +314,7 @@ function makePlayer() {
   let n = 0, listening = false, finished = false, lastTap = 0;
 
   const barOf = (k) => BAR.get(notes[k].note).index;
-  const colorAt = (k) => BAR.get(notes[clamp(0, k, notes.length - 1)].note).color;
+  const colorAt = (k) => BAR.get(notes[clamp(0, k, notes.length - 1)].note).back;
   const beat = () => (60000 / song.bpm) * (slow ? 1.7 : 1);
 
   // ----- The falling notes. The song has its own clock, counted in beats, and a
@@ -425,13 +422,11 @@ function makePlayer() {
   };
   let resting = false; // between two parts
   const sayRest = () => {
-    if (!wordsOn) return;
     shownLine = null;
     words.innerHTML = '<span>Boa!</span> <span>A música</span> <span>continua</span>';
     if (G.tall) balance();
   };
   const sayWords = (note) => {
-    if (!wordsOn) return;
     if (resting) { sayRest(); return; }
     if (note.line !== shownLine) {
       shownLine = note.line;
@@ -476,7 +471,7 @@ function makePlayer() {
     notes.forEach((x, k) => { closest = Math.min(closest, starts[k] - (before[x.note] ?? -Infinity)); before[x.note] = starts[k]; });
     perBeat = clamp(G.tall ? 150 : 100, (size + 5) / (closest * second), 330) * second;
     sky.style.setProperty('--size', `${size}px`);
-    sky.innerHTML = notes.map((x) => `<b hidden class="${BAR.get(x.note).paint === 'white' ? 'pale' : ''}" style="background:${BAR.get(x.note).color}"></b>`).join('');
+    sky.innerHTML = notes.map((x) => `<b hidden style="background:${BAR.get(x.note).color}"></b>`).join('');
     drops = [...sky.children];
     shownLine = null;
     drawFlow();
@@ -531,7 +526,7 @@ function makePlayer() {
     // Several fingers landing together count as one.
     if (pace < 250) return;
     lastTap = now;
-    if (bar === null && soundOn) playNote(notes[n].note, { volume: 0.6 });
+    if (bar === null) playNote(notes[n].note, { volume: 0.6 });
     travel?.cancel(); // the mallet is on this bar now, even if it was still on its way
     burst(n);
     if (n + 1 >= notes.length) {
@@ -608,12 +603,12 @@ function finishSong() {
 
 // ---------- What each screen looks like ----------
 
-let picked = 0;      // the bar being coloured in "Pais"
+let picked = 0;      // the bar being coloured in the settings
 
 const personFace = (p) => `<span class="face whole" style="background:${CHOICES.back.colors[p.back]}">${drawPerson(p)}</span>`;
 const portrait = (id) => (id === 'person' ? personFace(person) : `<span class="face" style="background:${AVATARS[id].back}">${AVATARS[id].art}</span>`);
 const MALLET = `<div class="mallet" aria-hidden="true"><i></i><svg class="arm" viewBox="0 0 120 300"><path d="M30 30 108 330" stroke="#B9773F" stroke-width="13" stroke-linecap="round"/><path d="M34 60 104 330" stroke="#E0AA70" stroke-width="4" stroke-linecap="round"/><circle cx="30" cy="30" r="25" fill="#5E3823"/><path d="M14 27C15 18 21 13 29 12" fill="none" stroke="#A9744F" stroke-width="5.500" stroke-linecap="round"/></svg></div>`;
-const menu = () => `<nav class="menu" aria-label="Menu">${G.tall ? '' : `<button class="who" data-go="profile" aria-label="Mudar o nome e o desenho">${portrait(avatar)}<span>${safeText(name)}</span></button>`}${[['songs', 'Músicas', ICONS.songs], ['free', 'Xilofone', ICONS.xylo], ['settings', 'Pais', ICONS.gear]]
+const menu = () => `<nav class="menu" aria-label="Menu">${G.tall ? '' : `<button class="who" data-go="profile" aria-label="Mudar o nome e o desenho">${portrait(avatar)}<span>${safeText(name)}</span></button>`}${[['songs', 'Músicas', ICONS.songs], ['free', 'Xilofone', ICONS.xylo], ['settings', 'Definições', ICONS.gear]]
   .map(([id, text, icon]) => `<button data-go="${id}" class="${view === id ? 'on' : ''} ${id === 'settings' ? 'last' : ''}">${icon}${text}</button>`).join('')}</nav>`;
 const closeButton = (go) => `<button class="round" data-go="${go}" aria-label="Voltar">${ICONS.close}</button>`;
 
@@ -662,10 +657,10 @@ const VIEWS = {
     const width = G.W - sideLeft() - sideRight() - 24, high = deck - 18 - Math.max(20, G.bottom + 8);
     // Upright: a big picture, the words, and the notes that appear just below them.
     const hero = Math.round(clamp(130, G.H - deck - topBar() - 266, 210));
-    const from = topBar() + (G.tall ? 24 + hero + (wordsOn ? 90 : 6) : wordsOn ? 52 : 6);
+    const from = topBar() + (G.tall ? 24 + hero + 90 : 52);
     return `<div class="flow" style="height:${G.H - deck + 34}px"></div>${closeButton('songs')}
       <div class="pills"><button class="round-b slower ${slow ? 'on' : ''}" data-do="slow" aria-label="Mais devagar" aria-pressed="${slow}">${ICONS.slow}</button><button class="round-b" data-do="hear" aria-label="Ouvir">${ICONS.speaker}</button></div>
-      <div class="scene" style="bottom:${deck}px">${G.tall ? `<div class="hero" style="width:${hero}px;height:${hero}px">${ART[song.art]}</div>` : ''}${wordsOn ? '<p class="words"></p>' : ''}</div>
+      <div class="scene" style="bottom:${deck}px">${G.tall ? `<div class="hero" style="width:${hero}px;height:${hero}px">${ART[song.art]}</div>` : ''}<p class="words"></p></div>
       <div class="deck" style="height:${deck}px;padding-left:${sideLeft() + 12}px">${xylophone(width, high, { names: false })}<div class="sky" style="top:${from - (G.H - deck)}px;height:${G.H - deck + 18 - from + high}px" aria-hidden="true"></div>${MALLET}</div>`;
   },
 
@@ -684,16 +679,15 @@ const VIEWS = {
       <div class="ask"><input type="text" id="song-name" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="Nome da música" placeholder="A minha música ${mySongs.length + 1}"><button class="cta" data-do="save">${ICONS.check}Guardar</button></div>
       <div class="pictures">${PICTURES.map((art, i) => `<button data-picture="${art}" style="background:${TINTS[art]}" aria-label="Desenho ${i + 1}" aria-pressed="${art === takePicture}">${ART[art]}</button>`).join('')}</div></div>`,
 
+  // Only the xylophone: tap a bar, then tap its colour. A ball rests on the bar that
+  // is being changed, like the notes in the songs.
   settings() {
-    const width = G.tall ? G.W - 44 - 24 : G.W - menuWidth() - 40 - Math.max(34, G.right) - 24;
-    const option = (id, on, icon, text) => `<button data-toggle="${id}" role="switch" aria-checked="${on}" class="${on ? 'on' : ''}">${icon}${text}<u></u></button>`;
-    return `${menu()}<div class="main"><div class="set scroll"><h2>As cores do teu xilofone</h2>
-      <div class="picker">${xylophone(width, 124, { names: false, lit: picked })}</div>
-      <div class="swatches">${Object.entries(PAINTS).map(([id, p]) => `<button data-paint="${id}" style="background:${p.color}" class="${BARS[picked].paint === id ? 'on' : ''} ${id === 'white' ? 'white' : ''}" aria-label="${p.name}"></button>`).join('')}</div>
-      <div class="options"><button data-go="profile">${portrait(avatar)}Mudar o nome e o desenho</button><button data-do="reset">${ICONS.undo}Voltar às cores iniciais</button>${option('words', wordsOn, ICONS.text, 'Mostrar as palavras')}${option('sound', soundOn, ICONS.speaker, 'Tocar a nota ao avançar')}${giftName ? `<button data-do="gift">${ICONS.gift}Ver o presente outra vez</button>` : ''}</div>
-      <h3>Como tocar em conjunto</h3><p>Bate primeiro tu na lâmina que está marcada e deixa a criança imitar. Depois toca no ecrã para passar à nota seguinte. Não há notas erradas.</p>
-      <h3>Para não sair da app sem querer</h3><p>No iPhone, abre Definições, Acessibilidade, Acesso guiado e liga-o. Depois, com esta app aberta, carrega três vezes no botão lateral. Para sair, carrega outra vez três vezes.</p>
-      <p class="version">Versão ${VERSION} · ${screen.width}×${screen.height} · ${G.W}×${G.H}</p></div></div>`;
+    const inside = G.W - (G.tall ? 44 : menuWidth() + 28 + Math.max(34, G.right)) - 28;
+    const width = G.tall ? inside : inside - 270, high = G.tall ? clamp(120, G.H - G.bottom - topBar() - 478, 260) : G.H - 184 - Math.max(0, G.bottom - 21);
+    const bar = BARS[picked], ball = `left:${barMiddle(width, picked) - 18}px;top:${high * picked * 0.025 - 38}px;background:${bar.color}`;
+    return `${menu()}<div class="main"><div class="set scroll"><h2>O teu xilofone</h2><p>Toca numa lâmina e escolhe a cor.</p>
+      <div class="looks"><div class="picker" style="width:${width}px;height:${high}px">${xylophone(width, high, { lit: picked })}<i style="${ball}"></i></div>
+      <div class="palette">${Object.entries(PAINTS).map(([id, p]) => `<button data-paint="${id}" style="background:${p.color}" aria-label="${p.name}" aria-pressed="${bar.paint === id}"></button>`).join('')}<button class="reset" data-do="reset" aria-label="Voltar às cores iniciais">${ICONS.undo}</button></div></div></div></div>`;
   },
 };
 
@@ -771,11 +765,6 @@ const ACTIONS = {
     picked = Math.min(picked + 1, BARS.length - 1); // on to the next bar
     show('settings', { again: true });
   },
-  toggle(id) {
-    if (id === 'sound') soundOn = !soundOn; else wordsOn = !wordsOn;
-    store.set(id, (id === 'sound' ? soundOn : wordsOn) ? 'on' : 'off');
-    show('settings', { again: true });
-  },
 };
 
 const DO = {
@@ -811,8 +800,7 @@ const DO = {
   replay: playTake,
   keep() { stopTake(); takePicture = PICTURES[(mySongs.length * 5) % PICTURES.length]; show('save'); },
   save: saveTake,
-  gift: openGift,
-  reset() { setPaints(CONFIG.bars.map((bar) => bar.paint)); store.set('paints', ''); picked = 0; show('settings', { again: true }); },
+  reset() { setPaints(CONFIG.bars.map((bar) => bar.paint)); store.set('paints', ''); picked = 0; show('settings', { again: true }); toast('Voltaste às cores iniciais'); },
 };
 
 function press(button) {
@@ -875,7 +863,7 @@ stage.addEventListener('pointerup', (e) => {
   fingers.delete(e.pointerId);
   finger?.button?.classList.remove('pressed');
   if (finger?.button?.isConnected && !finger.button.disabled && inside(finger.button, e)) press(finger.button);
-  else if (finger?.choose !== undefined && view === 'settings') { picked = finger.choose; show('settings', { again: true }); }
+  else if (finger?.choose !== undefined && view === 'settings') { picked = finger.choose; playNote(BARS[picked].note); show('settings', { again: true }); }
 });
 stage.addEventListener('pointercancel', (e) => {
   fingers.get(e.pointerId)?.button?.classList.remove('pressed');
@@ -956,6 +944,7 @@ document.addEventListener('touchmove', (e) => {
 }, { passive: false });
 
 document.documentElement.classList.toggle('on-home-screen', onHomeScreen);
+document.documentElement.dataset.version = VERSION;
 for (const type of ['resize', 'orientationchange', 'pageshow']) window.addEventListener(type, fit);
 setTimeout(fit, 400); // iOS sometimes settles on the final size a moment later
 fit();
