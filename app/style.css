@@ -6,6 +6,7 @@
 }
 
 :root {
+  --version: 10; /* the same as in app.js, which checks it */
   --bg: #FFF6E6;
   --card: #FFFFFF;
   --ink: #33261F;
@@ -109,6 +110,19 @@ svg { display: block; overflow: visible; }
   position: absolute; z-index: 20; left: 50%; bottom: calc(var(--b) + 20px); transform: translateX(-50%);
   padding: 12px 22px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 600; white-space: nowrap; pointer-events: none;
 }
+
+/* A new version of the app. */
+.news { position: absolute; z-index: 5; left: calc(var(--side) + 20px); right: max(24px, var(--r)); bottom: max(18px, var(--b)); display: flex; align-items: center; gap: 20px; padding: 18px 20px 18px 24px; border-radius: 28px; background: var(--card); box-shadow: 0 10px 34px rgba(74, 44, 20, .24); animation: rise .45s cubic-bezier(.2, .9, .3, 1.15) both; }
+.tall .news { left: 16px; right: 16px; bottom: calc(74px + var(--b) + 14px); flex-wrap: wrap; padding: 22px 20px 20px 24px; }
+.news > div:nth-child(2) { flex: 1; min-width: 0; }
+.news strong { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.news p { margin-top: 3px; font-size: 16px; line-height: 1.35; color: var(--soft); }
+.tall .news .cta { width: 100%; justify-content: center; }
+.news .cta svg { width: 22px; height: 22px; }
+.news-bars { flex: none; display: flex; align-items: center; gap: 3px; }
+.news-bars i { width: 8px; border-radius: 3px; }
+@keyframes rise { from { opacity: 0; transform: translateY(40px); } }
+@media (prefers-reduced-motion: reduce) { .news { animation: none; } }
 
 /* ---------- The xylophone ---------- */
 
@@ -266,12 +280,12 @@ h2 { font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em
 .picker i { position: absolute; width: 36px; height: 36px; border-radius: 50%; box-shadow: 0 4px 0 rgba(40, 24, 12, .16); animation: bob .75s ease-in-out infinite alternate; }
 @keyframes bob { from { transform: translateY(-9px); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .picker i { animation: none; } }
-.palette { flex: none; width: 236px; display: grid; grid-template-columns: repeat(4, 1fr); justify-items: center; gap: 15px 0; padding: 20px 10px; border-radius: 28px; background: var(--sand); }
-.tall .palette { width: auto; margin-top: 30px; gap: 17px 0; padding: 22px 14px; }
-.palette button { width: 44px; height: 44px; border-radius: 50%; box-shadow: var(--dip); }
-.tall .palette button { width: 54px; height: 54px; }
+.palette { flex: none; width: 250px; display: grid; grid-template-columns: repeat(5, 1fr); justify-items: center; gap: 13px 0; padding: 18px 12px; border-radius: 28px; background: var(--sand); }
+.tall .palette { width: auto; margin-top: 28px; gap: 13px 0; padding: 20px 12px; }
+.palette button { width: 38px; height: 38px; border-radius: 50%; box-shadow: var(--dip); }
+.tall .palette button { width: 48px; height: 48px; }
 .palette .reset { display: grid; place-items: center; box-shadow: none; color: var(--soft); }
-.palette .reset svg { width: 28px; height: 28px; }
+.palette .reset svg { width: 25px; height: 25px; }
 
 /* ---------- The present ---------- */
 

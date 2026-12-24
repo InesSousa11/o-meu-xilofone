@@ -5,7 +5,7 @@ import { AVATARS } from './avatars.js';
 import { CHOICES, FIRST_PERSON, LIGHT, READY_PERSON, drawPerson, savedPerson } from './person.js';
 import { wakeAudio, sleepAudio, playNote, playRun } from './audio.js';
 
-const VERSION = 9;
+const VERSION = 10; // the same in news.json, which says what changed, and in style.css
 const CREAM = '#FFF6E6';
 const PINE = '#17493B';
 const $ = (selector) => document.querySelector(selector);
@@ -44,7 +44,7 @@ const BAR = new Map(BARS.map((bar) => [bar.note, bar]));
 
 const isPaints = (v) => Array.isArray(v) && v.length === BARS.length && v.every((p) => Object.hasOwn(PAINTS, p));
 const setPaints = (paints) => paints.forEach((paint, i) => Object.assign(BARS[i], { paint, ...PAINTS[paint] }));
-setPaints(store.read('paints', isPaints, CONFIG.bars.map((bar) => bar.paint)));
+setPaints(store.read('bar-paints', isPaints, CONFIG.bars.map((bar) => bar.paint)));
 
 let favourites = store.read('favourites', (v) => Array.isArray(v) && v.every((x) => typeof x === 'string'), []);
 let theme = 'kids'; // the app always opens on the children's songs
@@ -123,6 +123,7 @@ function show(next, { again = false } = {}) {
   if (next === 'gift') paint(PINE);
   else paint(CREAM, viewBox.querySelector('.menu') ? '#FFFFFF' : CREAM);
   AFTER[next]?.();
+  showNews();
   if (['play', 'free', 'create'].includes(next)) keepAwake(); else letSleep();
 }
 
@@ -601,6 +602,62 @@ function finishSong() {
   playRun(['C', 'E', 'G', "C'"], 0.12, 0.6);
 }
 
+// ---------- New versions ----------
+//
+// news.json says which version is the newest, and what changed. When this phone has
+// an older one, the new files are saved first, and then a card offers to change to
+// them with one tap. Nobody has to go back to Safari or add the app again.
+
+let news = null; // what the card says; `waiting` means the new files are saved but not in use yet
+let askedAt = 0;
+
+const card = document.createElement('section');
+card.id = card.className = 'news';
+card.setAttribute('role', 'status');
+card.hidden = true;
+stage.append(card);
+
+function showNews() {
+  card.hidden = !news || !['songs', 'settings'].includes(view); // never during a song
+  if (card.hidden) return;
+  card.innerHTML = `<div class="news-bars" aria-hidden="true">${BARS.map((b, i) => `<i style="background:${b.color};height:${46 - i * 3}px"></i>`).join('')}</div>
+    <div><strong>${news.waiting ? 'Há uma versão nova!' : 'A app foi atualizada!'}</strong><p>${safeText(news.text)}</p></div>
+    <button class="cta" data-do="${news.waiting ? 'update' : 'seen'}">${news.waiting ? `${ICONS.again}Atualizar` : `${ICONS.check}Boa!`}</button>`;
+}
+
+// Asks the service worker to save the new files. Gives back the version it saved.
+const saveNewFiles = async () => {
+  const { active } = await navigator.serviceWorker.ready, line = new MessageChannel();
+  return new Promise((done, failed) => {
+    setTimeout(failed, 60000);
+    line.port1.onmessage = (e) => (e.data > 0 ? done(e.data) : failed());
+    active.postMessage('refresh', [line.port2]);
+  });
+};
+
+async function askForNews() {
+  if (news || Date.now() - askedAt < 60000) return;
+  askedAt = Date.now();
+  try {
+    const newest = await (await fetch('news.json?fresh', { cache: 'no-store' })).json();
+    if (!(newest.version > VERSION) || await saveNewFiles() < newest.version) return;
+    news = { ...newest, waiting: true };
+    showNews();
+  } catch { askedAt = 0; /* no internet: try again next time */ }
+}
+
+// After an update that happened by itself, say once what changed.
+async function sayWhatChanged() {
+  if (store.get('updated')) { store.set('updated', ''); toast('App atualizada!'); }
+  if (Number(store.get('seen')) >= VERSION) return;
+  const isNew = store.get('gift') !== 'opened' && !store.get('ready');
+  if (isNew) { store.set('seen', VERSION); return; }
+  try {
+    news = await (await fetch('news.json')).json();
+    showNews();
+  } catch { /* not important */ }
+}
+
 // ---------- What each screen looks like ----------
 
 let picked = 0;      // the bar being coloured in the settings
@@ -683,7 +740,7 @@ const VIEWS = {
   // is being changed, like the notes in the songs.
   settings() {
     const inside = G.W - (G.tall ? 44 : menuWidth() + 28 + Math.max(34, G.right)) - 28;
-    const width = G.tall ? inside : inside - 270, high = G.tall ? clamp(120, G.H - G.bottom - topBar() - 478, 260) : G.H - 184 - Math.max(0, G.bottom - 21);
+    const width = G.tall ? inside : inside - 284, high = G.tall ? clamp(120, G.H - G.bottom - topBar() - 502, 260) : G.H - 184 - Math.max(0, G.bottom - 21);
     const bar = BARS[picked], ball = `left:${barMiddle(width, picked) - 18}px;top:${high * picked * 0.025 - 38}px;background:${bar.color}`;
     return `${menu()}<div class="main"><div class="set scroll"><h2>O teu xilofone</h2><p>Toca numa lâmina e escolhe a cor.</p>
       <div class="looks"><div class="picker" style="width:${width}px;height:${high}px">${xylophone(width, high, { lit: picked })}<i style="${ball}"></i></div>
@@ -761,7 +818,7 @@ const ACTIONS = {
   },
   paint(id) {
     setPaints(BARS.map((bar, i) => (i === picked ? id : bar.paint)));
-    store.set('paints', JSON.stringify(BARS.map((bar) => bar.paint)));
+    store.set('bar-paints', JSON.stringify(BARS.map((bar) => bar.paint)));
     picked = Math.min(picked + 1, BARS.length - 1); // on to the next bar
     show('settings', { again: true });
   },
@@ -800,7 +857,9 @@ const DO = {
   replay: playTake,
   keep() { stopTake(); takePicture = PICTURES[(mySongs.length * 5) % PICTURES.length]; show('save'); },
   save: saveTake,
-  reset() { setPaints(CONFIG.bars.map((bar) => bar.paint)); store.set('paints', ''); picked = 0; show('settings', { again: true }); toast('Voltaste às cores iniciais'); },
+  update() { store.set('seen', news.version); store.set('updated', 'yes'); location.reload(); },
+  seen() { store.set('seen', VERSION); news = null; showNews(); },
+  reset() { setPaints(CONFIG.bars.map((bar) => bar.paint)); store.set('bar-paints', ''); picked = 0; show('settings', { again: true }); toast('Voltaste às cores iniciais'); },
 };
 
 function press(button) {
@@ -926,13 +985,15 @@ for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'])
   document.addEventListener(type, wakeAudio, { capture: true, passive: true });
 }
 
+const hasWorker = !isRealApp && 'serviceWorker' in navigator;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     sleepAudio();
     if (view === 'play') show('play', { again: true }); // stops listening, keeps the place
     if (view === 'create') stopTake();
-  } else if (wantAwake) {
-    keepAwake();
+  } else {
+    if (wantAwake) keepAwake();
+    if (hasWorker) askForNews();
   }
 });
 
@@ -965,4 +1026,18 @@ if (isRealApp || onHomeScreen) {
   $('#install').hidden = false;
 }
 
-if (!isRealApp && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// While the saved files are being replaced, the phone can open some old and some new
+// ones. Then the app starts again, a moment later, with all of them new.
+const isWhole = getComputedStyle(document.documentElement).getPropertyValue('--version').trim() === String(VERSION);
+if (hasWorker && !isWhole && store.get('restarted') !== String(VERSION)) {
+  store.set('restarted', VERSION);
+  setTimeout(() => location.reload(), 1200);
+} else if (hasWorker) {
+  // The service worker asks if this page can show news. Versions before 10 don't
+  // answer, and it reloads those by itself.
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data === 'hello') e.ports[0].postMessage('hello'); });
+  navigator.serviceWorker.startMessages();
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  sayWhatChanged();
+  setTimeout(askForNews, 2500);
+}

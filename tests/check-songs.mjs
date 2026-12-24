@@ -4,10 +4,18 @@
 import { CONFIG, PAINTS } from '../app/config.js';
 import { SONGS, THEMES, NOTE_NAMES } from '../app/songs.js';
 import { ART } from '../app/art.js';
+import { readFileSync } from 'node:fs';
 
 const bars = CONFIG.bars.map((b) => b.note);
 const problems = [];
 const ids = new Set();
+
+// The app offers an update when news.json has a higher number than its own.
+const read = (file) => readFileSync(new URL(`../app/${file}`, import.meta.url), 'utf8');
+const news = JSON.parse(read('news.json'));
+if (!read('app.js').includes(`VERSION = ${news.version};`)) problems.push('news.json and app.js have different versions');
+if (!read('style.css').includes(`--version: ${news.version};`)) problems.push('style.css has a different version');
+if (!news.text) problems.push('news.json does not say what changed');
 
 if (bars.length !== 8) problems.push(`config.js has ${bars.length} bars, expected 8`);
 for (const bar of CONFIG.bars) {
