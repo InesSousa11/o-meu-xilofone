@@ -332,6 +332,14 @@ export const ART = {
     <rect x="24" y="106" width="152" height="66" rx="16" fill="#FFF3D6"/><path d="M24 122Q24 104 42 104H158Q176 104 176 122V126Q166 140 154 126 142 142 130 126 118 142 106 126 92 142 80 126 68 142 56 126 40 142 24 126Z" fill="#F9A0C2"/>
     ${eyes(82, 118, 146, 5.500)}${smile(100, 153, 8)}<ellipse cx="100" cy="178" rx="90" ry="9" fill="#DDD0F2"/>`),
 
+  bridge: svg(`
+    <path d="M14 118Q42 104 56 62M186 118Q158 104 144 62" fill="none" stroke="#2F86B8" stroke-width="7" stroke-linecap="round"/><rect x="62" y="66" width="76" height="15" fill="#4CC3EE"/><path d="M62 81H138" stroke="#2F86B8" stroke-width="5"/>
+    <path d="M40 58H74V172H40ZM126 58H160V172H126Z" fill="#F6DDB0"/><path d="M34 62 57 16 80 62ZM120 62 143 16 166 62Z" fill="#E5383B" stroke="#E5383B" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M50 98V86Q50 78 57 78T64 86V98ZM136 98V86Q136 78 143 78T150 86V98Z" fill="#8A5433"/>
+    <rect x="6" y="108" width="188" height="38" rx="12" fill="#E0A25C"/><path d="M16 108H184Q192 108 193 116H7Q8 108 16 108Z" fill="#C98644"/>
+    <path d="M8 170 Q26 156 44 170 T80 170 T116 170 T152 170 T192 170 L192 182 Q192 193 180 193 L20 193 Q8 193 8 182Z" fill="#5BBCE4"/>
+    ${eyes(84, 116, 126, 5.500)}${smile(100, 132, 8)}`),
+
   house: svg(`
     <rect x="132" y="34" width="22" height="42" rx="4" fill="#B7222C"/><path d="M34 92H166V170Q166 180 156 180H44Q34 180 34 170Z" fill="#FFF3D6"/><path d="M90 20Q100 12 110 20L186 88Q192 98 180 98H20Q8 98 14 88Z" fill="#E5383B"/>
     <path d="M82 180V150Q82 134 100 134T118 150V180Z" fill="#8A5433"/><circle cx="110" cy="160" r="3" fill="#FFCE1F"/><rect x="48" y="108" width="28" height="26" rx="6" fill="#8ED1EE"/><rect x="124" y="108" width="28" height="26" rx="6" fill="#8ED1EE"/><path d="M62 108V134M48 121H76M138 108V134M124 121H152" stroke="#fff" stroke-width="4"/>

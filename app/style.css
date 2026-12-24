@@ -155,19 +155,22 @@ svg { display: block; overflow: visible; }
 .slower { display: none; }
 .listening .slower { display: grid; }
 .scene { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 13px; padding: 17px calc(max(22px, var(--l), var(--r)) + 116px) 0; color: var(--on); }
-.tall .scene { justify-content: center; gap: 30px; padding: calc(var(--t) + 62px) 22px 0; }
-.hero { flex: 0 1 230px; width: 230px; min-height: 0; aspect-ratio: 1; padding: 34px; border-radius: 50%; background: #FFFDF8; }
+.tall .scene { gap: 14px; padding: calc(var(--bar) - 10px) 22px 0; }
+.hero { flex: none; width: 68px; height: 68px; padding: 10px; border-radius: 50%; background: #FFFDF8; }
 .hero svg { width: 100%; height: 100%; }
 /* The letters change colour in one step, halfway through the glide. */
-.words { transition: color 0s .16s; text-shadow: 0 0 9px var(--glow); min-height: 50px; font-size: 32px; line-height: 50px; white-space: nowrap; font-weight: 700; letter-spacing: -.01em; text-align: center; text-wrap: balance; }
-.tall .words { min-height: 78px; font-size: 29px; line-height: 1.3; white-space: normal; }
+.words { transition: color 0s .16s; text-shadow: 0 0 9px var(--glow); min-height: 50px; font-size: 32px; line-height: 50px; white-space: nowrap; font-weight: 700; letter-spacing: -.01em; text-align: center; }
+.tall .words { height: 78px; font-size: 29px; line-height: 1.3; white-space: normal; }
 .words > span { display: inline-block; white-space: nowrap; }
 .words i { font-style: normal; border-radius: .25em; }
 .words .now { text-shadow: none; background: #fff; color: #33261F; box-shadow: 0 0 0 .1em #fff; position: relative; z-index: 1; }
 .pale .words .now { background: #33261F; color: #fff; box-shadow: 0 0 0 .1em #33261F; }
-.beads { position: relative; flex: none; width: 40px; height: 40px; }
-.beads b { position: absolute; inset: 0; border-radius: 50%; border: 4px solid #fff; will-change: transform; }
-.pale .beads b, .beads .pale { border-color: #C3AE8B; }
+/* The notes that fall onto their bars. */
+.sky { position: absolute; left: 0; right: 0; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(transparent, #000 30px); mask-image: linear-gradient(transparent, #000 30px); }
+.tall .sky { -webkit-mask-image: linear-gradient(transparent, #000 80px); mask-image: linear-gradient(transparent, #000 80px); }
+.sky b { position: absolute; left: 0; top: 0; width: var(--size); height: var(--size); border-radius: 50%; border: 4px solid #fff; box-shadow: 0 2px 5px rgba(40, 24, 12, .22), inset 0 -5px 7px rgba(40, 24, 12, .2); will-change: translate; }
+.sky b::after { content: ""; position: absolute; left: 13%; top: 9%; width: 42%; height: 34%; border-radius: 50%; background: rgba(255, 255, 255, .62); transform: rotate(-28deg); }
+.sky .pale { border-color: #C3AE8B; }
 .deck { position: absolute; left: 0; right: 0; bottom: 0; padding-top: 18px; border-radius: 30px 30px 0 0; background: var(--bg); }
 
 /* The mallet. Its head is at the top left corner, and the handle runs off the screen. */

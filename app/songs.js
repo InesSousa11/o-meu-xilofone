@@ -217,6 +217,24 @@ const SOURCE = [
       ],
     ],
   },
+  {
+    // London Bridge. The words here are our own.
+    id: 'ponte',
+    theme: 'kids',
+    title: 'A Ponte de Londres',
+    art: 'bridge',
+    bpm: 116,
+    parts: [
+      [
+        'G:1.5 Vai | A:0.5 ca- | G ir | F a | E pon- | F te, | G:2 vai',
+        'D vai | E ca- | F:2 ir, | E vai | F ca- | G:2 ir',
+      ],
+      [
+        'G:1.5 Vai | A:0.5 ca- | G ir | F a | E pon- | F te, | G:2 vai,',
+        'D:2 mi- | G:2 nha | E da- | C:3 ma',
+      ],
+    ],
+  },
 
   // ---------- Christmas ----------
   {
@@ -306,6 +324,19 @@ const SOURCE = [
         'C be- | D bé | F:0.5 tu- | F:0.5 ba- | F rão, | F:0.5 tu | F:0.5 ru | F:0.5 tu | F:1.5 ru',
         'F be- | F bé | F:0.5 tu- | F:0.5 ba- | E:3 rão!',
       ],
+    ],
+  },
+  {
+    // Our xylophone has no B flat, so the last line starts on the high C instead.
+    // The tune is free to use. The Portuguese words may not be, so they are left out.
+    id: 'parabens',
+    theme: 'famous',
+    title: 'Parabéns a Você',
+    art: 'cake',
+    bpm: 180,
+    parts: [
+      ['C:1.3 | C:0.7 | D:2 | C:2 | F:2 | E:4', 'C:1.3 | C:0.7 | D:2 | C:2 | G:2 | F:2 | F:2'],
+      ["C:1.3 | C:0.7 | C':2 | A:2 | F:2 | E:2 | D:3", "C':1.3 | C':0.7 | A:2 | F:2 | G:2 | F:2 | F:4"],
     ],
   },
   {

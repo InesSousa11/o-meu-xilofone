@@ -2,10 +2,10 @@ import { CONFIG, PAINTS } from './config.js';
 import { SONGS, THEMES, NOTE_NAMES } from './songs.js';
 import { ART, ICONS, GIFT } from './art.js';
 import { AVATARS } from './avatars.js';
-import { CHOICES, FIRST_PERSON, drawPerson, isPerson } from './person.js';
+import { CHOICES, FIRST_PERSON, READY_PERSON, drawPerson, savedPerson } from './person.js';
 import { wakeAudio, sleepAudio, playNote, playRun } from './audio.js';
 
-const VERSION = 6;
+const VERSION = 7;
 const CREAM = '#FFF6E6';
 const PINE = '#17493B';
 const $ = (selector) => document.querySelector(selector);
@@ -34,8 +34,10 @@ const store = {
 // Who plays. The present is only for the person the app was made for.
 const giftName = CONFIG.name.trim();
 let name = store.get('name') ?? giftName;
-let person = store.read('person', isPerson, null); // the character they made, if any
-let avatar = Object.hasOwn(AVATARS, store.get('avatar') ?? '') || (person && store.get('avatar') === 'person') ? store.get('avatar') : Object.keys(AVATARS)[0];
+let person = savedPerson(store.read('person', (v) => typeof v === 'object', null)); // the character they made, if any
+const readyPerson = giftName ? READY_PERSON : null;
+const isAvatar = (id) => (id === 'person' ? person !== null : id === 'ready' ? readyPerson !== null : Object.hasOwn(AVATARS, id ?? ''));
+let avatar = isAvatar(store.get('avatar')) ? store.get('avatar') : readyPerson ? 'ready' : Object.keys(AVATARS)[0];
 
 const BARS = CONFIG.bars.map((bar, index) => ({ ...bar, index, ...PAINTS[bar.paint] }));
 const BAR = new Map(BARS.map((bar) => [bar.note, bar]));
@@ -96,7 +98,8 @@ function fit() {
   stage.classList.toggle('tall', tall);
   for (const [k, v] of Object.entries({ w: G.W, h: G.H, t: G.top, l: G.left, r: G.right, b: G.bottom })) stage.style.setProperty(`--${k}`, `${v}px`);
   // Not while typing a name: the keyboard also changes the size of the screen.
-  if (changed && view && !document.activeElement?.matches('input')) show(view, { again: true });
+  if (!changed || !view || document.activeElement?.matches('input')) return;
+  if (player) player.redraw(); else show(view, { again: true }); // a song goes on when the phone is turned
 }
 
 const sideLeft = () => Math.max(22, G.left);
@@ -109,8 +112,7 @@ function show(next, { again = false } = {}) {
   const typed = again ? $('#song-name, #who')?.value : undefined;
   player?.stop();
   player = null;
-  clearTimeout(timer);
-  timer = 0;
+  if (!again || next !== 'create') { clearTimeout(timer); timer = 0; }
   $('#install').hidden = true;
   stage.hidden = false;
   if (!again) { $('#toast').hidden = true; shownAt = performance.now(); }
@@ -163,9 +165,12 @@ function letSleep() {
 // ---------- The xylophone ----------
 
 let drawings = 0;
+const barGap = (w) => w * 0.013;
+const barWidth = (w) => (w - barGap(w) * 7) / 8;
+const barMiddle = (w, i) => i * (barWidth(w) + barGap(w)) + barWidth(w) / 2;
 function xylophone(w, h, { names = true, lit = -1 } = {}) {
   drawings += 1;
-  const id = `x${drawings}`, gap = w * 0.013, bw = (w - gap * 7) / 8, radius = Math.min(16, bw * 0.2), wood = Math.min(24, h * 0.085);
+  const id = `x${drawings}`, gap = barGap(w), bw = barWidth(w), radius = Math.min(16, bw * 0.2), wood = Math.min(24, h * 0.085);
   const rail = (a, b) => `<path d="M-14 ${h * a}L${w + 14} ${h * b}" stroke="url(#${id}w)" stroke-width="${wood}" stroke-linecap="round"/><path d="M-14 ${h * a - wood * 0.2}L${w + 14} ${h * b - wood * 0.2}" stroke="#fff" stroke-opacity=".22" stroke-width="3" stroke-linecap="round"/>`;
   const bar = (b, i) => {
     const bh = h * (1 - i * 0.05), x = i * (bw + gap), y = (h - bh) / 2, cx = x + bw / 2;
@@ -199,7 +204,7 @@ const TINTS = {
   rainbow: '#C6E6F8', trumpet: '#DDD0F2', moon: '#3D4F8F', heart: '#FCD5E3', shark: '#C6E8F5', hat: '#F7D6DE', flower: '#CEECCA',
   banjo: '#FBDCBE', bird: '#CBE7F7', blocks: '#F2E2C6', mountain: '#D5E1F4', train: '#D3EBC8', car: '#CDE9F5', rocket: '#3D4F8F',
   plane: '#FFE7A6', butterfly: '#D3EBC8', ladybug: '#CFEBD3', fish: '#C6E8F5', dino: '#FFE1C2', strawberry: '#FCE0E6', icecream: '#D4ECF7',
-  cake: '#E6DAF6', house: '#C9E9F6', umbrella: '#D6E4F5', crown: '#F6D2E0', ball: '#FFE7A6', drum: '#FBDDC4',
+  cake: '#E6DAF6', bridge: '#CDE9F5', house: '#C9E9F6', umbrella: '#D6E4F5', crown: '#F6D2E0', ball: '#FFE7A6', drum: '#FBDDC4',
 };
 // Songs made here can use any drawing, the animals of the profile included.
 for (const [id, a] of Object.entries(AVATARS)) { ART[id] ??= a.art; TINTS[id] ??= a.back; }
@@ -294,8 +299,11 @@ function saveTake() {
 
 // ---------- Playing ----------
 //
-// Three things only: the whole screen in the colour of the bar to hit, the words
-// to sing, and the xylophone. A small string of beads shows what comes next.
+// The whole screen takes the colour of the bar to hit, and the notes fall onto
+// their bars in the rhythm of the song, in lanes above the xylophone.
+//
+// When the phone is turned, only the drawing is made again (`attach`). The song
+// itself, its timers and its place stay as they are.
 
 let player = null;
 let timer = 0;
@@ -303,35 +311,49 @@ let at = 0;        // which note of the part we are on
 let slow = false;
 
 function makePlayer() {
-  const flow = viewBox.querySelector('.flow'), beadBox = viewBox.querySelector('.beads'), words = viewBox.querySelector('.words');
-  const scene = viewBox.querySelector('.scene'), hear = viewBox.querySelector('[data-do="hear"]'), hero = viewBox.querySelector('.hero');
-  const mallet = viewBox.querySelector('.mallet'), arm = viewBox.querySelector('.arm');
-  const barList = [...viewBox.querySelectorAll('.bar')];
-  let notes = [], beads = [], shownLine = null;
+  // What is on the screen now
+  let flow, words, scene, hear, hero, mallet, arm, barList, sky, drops, lanes, room, perBeat;
+  // The song
+  let notes = [], starts = [], shownLine = null;
   let n = 0, listening = false, finished = false, lastTap = 0;
 
   const barOf = (k) => BAR.get(notes[k].note).index;
   const colorAt = (k) => BAR.get(notes[clamp(0, k, notes.length - 1)].note).color;
   const beat = () => (60000 / song.bpm) * (slow ? 1.7 : 1);
 
+  // ----- The falling notes. The song has its own clock, counted in beats, and a
+  // note touches its bar when the clock reaches it. While listening the clock runs
+  // on. While playing it runs to the next note, and waits there for the child.
+  const clock = { from: 0, to: 0, t0: 0, ms: 1 };
+  let struck = -1; // the last note that was hit
+  const clockAt = (now) => clock.from + (clock.to - clock.from) * clamp(0, (now - clock.t0) / clock.ms, 1);
+  const run = (from, to, t0, ms) => { Object.assign(clock, { from, to, t0, ms }); wake(); };
+  const drawDrops = (now) => {
+    const beatNow = clockAt(now);
+    for (let k = struck + 1; k < notes.length; k += 1) {
+      const up = Math.max(0, (starts[k] - beatNow) * perBeat), { x, y } = lanes[barOf(k)];
+      if (up > room + 60) { drops[k].hidden = true; break; }
+      drops[k].hidden = false;
+      drops[k].style.translate = `${x}px ${(y - up).toFixed(1)}px`;
+    }
+  };
+  const burst = (k) => {
+    struck = k;
+    const { x, y } = lanes[barOf(k)], drop = drops[k];
+    drop.style.translate = `${x}px ${y}px`;
+    const end = animate(drop, [{ scale: 1, opacity: 1 }, { scale: 1.9, opacity: 0 }], { duration: 260, easing: 'ease-out' });
+    if (end) end.onfinish = () => { drop.hidden = true; }; else drop.hidden = true;
+  };
+
   // ----- The colours: they lie side by side with a soft blend between them, and
   // the screen glides over them. In fast songs the bands get narrower, so that
   // several colours flow past together instead of the whole screen switching.
-  let pos = 0, goal = 0, start = 0, t0 = 0, length = 1, frame = 0, last = 0, fast = 0, wantFast = 0;
-  const draw = () => {
+  let pos = 0, goal = 0, start = 0, t0 = 0, length = 1, frame = 0, last = 0, fast = 0, wantFast = 0, painted = true;
+  const drawFlow = () => {
     const solid = G.W * (1.08 - 0.84 * fast), soft = G.W * (0.55 - 0.19 * fast), step = solid + soft;
     const left = pos * step + solid / 2 - G.W / 2, stops = [];
     for (let k = Math.floor(pos) - 3; k <= pos + 5; k += 1) stops.push(`${colorAt(k)} ${(k * step - left).toFixed(1)}px`, `${colorAt(k)} ${(k * step + solid - left).toFixed(1)}px`);
     flow.style.background = `linear-gradient(90deg, ${stops.join(',')})`;
-    // Beads get smaller and fainter the further away they are.
-    beads.forEach((bead, i) => {
-      const d = i - pos, far = Math.abs(d), seen = far < 4.6;
-      bead.hidden = !seen;
-      if (!seen) return;
-      const size = Math.max(0.34, 1 - far * 0.34), shift = Math.sign(d) * (far < 1 ? far * 46 : 46 + (far - 1) * 31);
-      bead.style.transform = `translateX(${shift.toFixed(1)}px) scale(${size.toFixed(3)})`;
-      bead.style.opacity = d < 0 ? Math.max(0, 1 - far * 0.6) : Math.min(1, Math.max(0, 1.35 - far * 0.3));
-    });
   };
   const tick = (now) => {
     const t = clamp(0, (now - t0) / length, 1), eased = wantFast ? t : 1 - (1 - t) ** 3;
@@ -340,17 +362,20 @@ function makePlayer() {
     fast += (wantFast - fast) * Math.min(1, Math.max(0, now - last) / 160);
     if (Math.abs(wantFast - fast) < 0.01) fast = wantFast;
     last = now;
-    draw();
-    frame = t < 1 || fast !== wantFast ? requestAnimationFrame(tick) : 0;
-    if (!frame) paint(colorAt(goal), CREAM);
+    drawFlow();
+    drawDrops(now);
+    if (t >= 1 && !painted) { painted = true; paint(colorAt(goal), CREAM); }
+    frame = t < 1 || fast !== wantFast || now < clock.t0 + clock.ms ? requestAnimationFrame(tick) : 0;
   };
+  const wake = () => { if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); } };
   const glide = (k, pace) => {
     start = pos;
     goal = k;
+    painted = false;
     wantFast = pace < 420 ? 1 : 0;
     t0 = performance.now();
     length = calm.matches ? 1 : Math.min(560, pace);
-    if (!frame) { last = t0; frame = requestAnimationFrame(tick); }
+    wake();
   };
 
   // ----- The mallet: it leaves one bar on its note and lands on the next bar
@@ -358,28 +383,47 @@ function makePlayer() {
   // there on the beat of the song, and waits.
   const DOWN = 'none', UP = 'translate(-10px, -34px) rotate(5deg) scale(1.07)';
   const knock = [{ transform: DOWN, easing: 'cubic-bezier(.2,.7,.4,1)' }, { transform: UP, offset: 0.45, easing: 'cubic-bezier(.6,0,.9,.5)' }, { transform: DOWN }];
-  const box = viewBox.querySelector('.xylo'), wide = Number(box.getAttribute('width')), high = Number(box.getAttribute('height'));
-  const placeOf = (i) => `translate(${(sideLeft() + 12 + (wide * (i + 0.5)) / 8).toFixed(1)}px, ${(18 + high * 0.42).toFixed(1)}px)`;
-  let travel = null, swing = null;
+  let placeOf, travel = null, swing = null;
+  let trip = { from: 0, to: 0, t0: 0, ms: 0 }; // the way it is making now
   const waitThere = () => {
     swing?.cancel();
     swing = animate(arm, knock, { duration: beat() * Math.ceil(620 / beat()), iterations: Infinity });
+  };
+  const fly = (from) => {
+    const gone = Math.max(0, performance.now() - trip.t0);
+    if (gone >= trip.ms) { if (!listening && !finished) waitThere(); return; }
+    travel = animate(mallet, [{ transform: from }, { transform: placeOf(trip.to) }], { duration: trip.ms, easing: 'ease-in-out' });
+    swing = animate(arm, knock, { duration: trip.ms });
+    if (travel) travel.currentTime = swing.currentTime = gone;
+    if (swing && !listening) swing.onfinish = waitThere;
   };
   const land = (i, ms) => {
     const here = getComputedStyle(mallet).transform;
     travel?.cancel();
     swing?.cancel();
     mallet.style.transform = placeOf(i);
-    if (!ms) { waitThere(); return; }
     // One frame early, so that it is already on the bar when the note sounds.
-    const duration = Math.max(90, ms - 28);
-    travel = animate(mallet, [{ transform: here }, { transform: placeOf(i) }], { duration, easing: 'ease-in-out' });
-    swing = animate(arm, knock, { duration });
-    if (swing && !listening) swing.onfinish = waitThere;
+    trip = { from: trip.to, to: i, t0: performance.now(), ms: ms && Math.max(90, ms - 28) };
+    fly(here);
   };
   const putDown = () => { travel?.cancel(); swing?.cancel(); };
 
   // ----- What is being played
+  // Long lines become two lines of about the same length. Safari's own way of
+  // doing this (text-wrap: balance) sometimes made three.
+  const balance = () => {
+    const parts = [...words.children], last = parts.at(-1);
+    words.style.width = '';
+    const low = last.offsetTop;
+    if (low === parts[0].offsetTop) return;
+    let wide = words.clientWidth, narrow = wide / 3;
+    while (wide - narrow > 3) {
+      const middle = (wide + narrow) / 2;
+      words.style.width = `${middle}px`;
+      if (last.offsetTop === low && words.scrollWidth <= words.clientWidth) wide = middle; else narrow = middle;
+    }
+    words.style.width = `${wide}px`;
+  };
   const sayWords = (note) => {
     if (!wordsOn) return;
     if (note.line !== shownLine) {
@@ -390,6 +434,7 @@ function makePlayer() {
         open = x.joins;
         return text;
       }).join('');
+      if (G.tall) balance();
     }
     words.querySelectorAll('i').forEach((el, i) => el.classList.toggle('now', i === note.i));
   };
@@ -409,16 +454,61 @@ function makePlayer() {
     const size = clamp(0.2, (pace - 200) / 500, 1);
     animate(hero, [{ transform: 'none' }, { transform: `translateY(${-6 * size}%) rotate(${-3 * size}deg)` }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
   };
-  const load = (lines, first = 0) => {
-    notes = lines.flatMap((line) => line.map((note, i) => ({ ...note, line, i })));
-    n = pos = goal = clamp(0, first, notes.length - 1);
-    fast = wantFast = 0;
+
+  // ----- Drawing. This runs again whenever the screen changes its size.
+  const drawNotes = () => {
+    const box = viewBox.querySelector('.xylo'), wide = Number(box.getAttribute('width')), high = Number(box.getAttribute('height'));
+    const size = Math.round(clamp(28, (wide / 8) * 0.82, 42)), left = sideLeft() + 12, second = 60 / song.bpm;
+    room = parseFloat(sky.style.height) - high;
+    // A note stops when it sits on the top edge of its bar.
+    lanes = BARS.map((_, i) => ({ x: Math.round(left + barMiddle(wide, i) - size / 2), y: room + high * i * 0.025 - size + 6 }));
+    placeOf = (i) => `translate(${(left + barMiddle(wide, i)).toFixed(1)}px, ${(18 + high * 0.42).toFixed(1)}px)`;
+    // They fall calmly, but fast enough for two notes on the same bar not to touch.
+    const before = {};
+    let closest = Infinity;
+    notes.forEach((x, k) => { closest = Math.min(closest, starts[k] - (before[x.note] ?? -Infinity)); before[x.note] = starts[k]; });
+    perBeat = clamp(G.tall ? 150 : 100, (size + 5) / (closest * second), 330) * second;
+    sky.style.setProperty('--size', `${size}px`);
+    sky.innerHTML = notes.map((x) => `<b hidden class="${BAR.get(x.note).paint === 'white' ? 'pale' : ''}" style="background:${BAR.get(x.note).color}"></b>`).join('');
+    drops = [...sky.children];
     shownLine = null;
-    beadBox.innerHTML = notes.map((note) => `<b class="${BAR.get(note.note).paint === 'white' ? 'pale' : ''}" style="background:${BAR.get(note.note).color}"></b>`).join('');
-    beads = [...beadBox.children];
-    draw();
+    drawFlow();
+    drawDrops(performance.now());
     light();
+  };
+  const attach = () => {
+    [flow, words, scene, hero, mallet, arm, sky, hear] = ['.flow', '.words', '.scene', '.hero', '.mallet', '.arm', '.sky', '[data-do="hear"]'].map((x) => viewBox.querySelector(x));
+    barList = [...viewBox.querySelectorAll('.bar')];
+    showHear();
+  };
+  const showHear = () => {
+    stage.classList.toggle('listening', listening);
+    hear.innerHTML = listening ? ICONS.stop : ICONS.speaker;
+    hear.setAttribute('aria-label', listening ? 'Parar' : 'Ouvir');
+  };
+  const redraw = () => {
+    putDown();
+    stage.style.setProperty('--bar', `${topBar()}px`);
+    viewBox.innerHTML = VIEWS.play();
+    attach();
+    drawNotes();
+    mallet.style.transform = placeOf(trip.to);
+    fly(placeOf(trip.from));
+  };
+
+  // From the first note of these lines, or from the place where we were.
+  const load = (lines, first, lead) => {
+    notes = lines.flatMap((line) => line.map((note, i) => ({ ...note, line, i })));
+    let sum = 0;
+    starts = notes.map((x) => { const from = sum; sum += x.beats; return from; });
+    n = pos = goal = start = clamp(0, first, notes.length - 1);
+    fast = wantFast = 0;
+    struck = n - 1;
+    run(starts[n] - lead / beat(), starts[n], performance.now(), lead);
+    drawNotes();
+    animate(sky, [{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
     paint(colorAt(n), CREAM);
+    land(barOf(n), listening ? lead : 0);
   };
 
   // ----- Playing together: the app waits for every note
@@ -436,25 +526,31 @@ function makePlayer() {
     lastTap = now;
     if (bar === null && soundOn) playNote(notes[n].note, { volume: 0.6 });
     travel?.cancel(); // the mallet is on this bar now, even if it was still on its way
+    burst(n);
     if (n + 1 >= notes.length) {
       finished = true;
       putDown();
       timer = setTimeout(finishPart, 650);
       return;
     }
-    land(barOf(n + 1), clamp(260, notes[n].beats * beat(), 1800));
+    const time = clamp(260, notes[n].beats * beat(), 1800);
     n += 1;
+    run(clockAt(now), starts[n], now, time);
+    land(barOf(n), time);
     glide(n, pace);
     light();
     hop(pace);
   };
 
-  // ----- Listening: every sound, colour and knock on the beat
+  // ----- Listening: every sound, colour, falling note and knock on the beat
   let due = 0; // when the current note should sound, so small delays never add up
   const sing = () => {
     const pace = notes[n].beats * beat(), more = n + 1 < notes.length;
     strike(barOf(n), 0.9);
+    burst(n);
     hop(pace);
+    run(starts[n], starts[n] + notes[n].beats, due, pace);
+    due += pace;
     if (more) {
       land(barOf(n + 1), pace);
       const move = Math.min(560, pace), k = n + 1;
@@ -465,31 +561,27 @@ function makePlayer() {
       n += 1;
       light();
       sing();
-    }, Math.max(0, (due += pace) - performance.now()));
+    }, Math.max(0, due - performance.now()));
   };
+  const LEAD = 900; // the first notes fall in before the song starts
   const restart = (lines, isListening) => {
     clearTimeout(timer);
-    cancelAnimationFrame(frame);
-    frame = 0;
     listening = isListening;
-    stage.classList.toggle('listening', listening);
-    hear.innerHTML = listening ? ICONS.stop : ICONS.speaker;
-    hear.setAttribute('aria-label', listening ? 'Parar' : 'Ouvir');
-    load(lines);
-    land(barOf(n), listening ? 500 : 0);
+    showHear();
+    load(lines, 0, LEAD);
   };
   const quiet = () => restart(song.parts[part], false); // back to the start, ready to play
   const hearIt = () => {
     if (listening) { quiet(); return; }
     if (finished) return;
     restart(song.parts.flat(), true);
-    due = performance.now() + 500;
-    timer = setTimeout(sing, 500);
+    due = performance.now() + LEAD;
+    timer = setTimeout(sing, LEAD);
   };
 
-  load(song.parts[part], at);
-  land(barOf(n), 0);
-  return { press, hearIt, stop() { listening = false; cancelAnimationFrame(frame); clearTimeout(timer); putDown(); stage.classList.remove('listening'); } };
+  attach();
+  load(song.parts[part], at, LEAD);
+  return { press, hearIt, redraw, stop() { listening = false; cancelAnimationFrame(frame); clearTimeout(timer); putDown(); stage.classList.remove('listening'); } };
 }
 
 function finishPart() {
@@ -503,7 +595,7 @@ function finishPart() {
 let picked = 0;      // the bar being coloured in "Pais"
 
 const personFace = (p) => `<span class="face whole" style="background:${CHOICES.back.colors[p.back]}">${drawPerson(p)}</span>`;
-const portrait = (id, p = person) => (id === 'person' ? personFace(p) : `<span class="face" style="background:${AVATARS[id].back}">${AVATARS[id].art}</span>`);
+const portrait = (id) => (id === 'person' || id === 'ready' ? personFace(id === 'ready' ? readyPerson : person) : `<span class="face" style="background:${AVATARS[id].back}">${AVATARS[id].art}</span>`);
 const MALLET = `<div class="mallet" aria-hidden="true"><i></i><svg class="arm" viewBox="0 0 120 300"><path d="M30 30 108 330" stroke="#B9773F" stroke-width="13" stroke-linecap="round"/><path d="M34 60 104 330" stroke="#E0AA70" stroke-width="4" stroke-linecap="round"/><circle cx="30" cy="30" r="25" fill="#5E3823"/><path d="M14 27C15 18 21 13 29 12" fill="none" stroke="#A9744F" stroke-width="5.500" stroke-linecap="round"/></svg></div>`;
 const menu = () => `<nav class="menu" aria-label="Menu">${G.tall ? '' : `<button class="who" data-go="profile" aria-label="Mudar o nome e o desenho">${portrait(avatar)}<span>${safeText(name)}</span></button>`}${[['songs', 'Músicas', ICONS.songs], ['free', 'Xilofone', ICONS.xylo], ['settings', 'Pais', ICONS.gear]]
   .map(([id, text, icon]) => `<button data-go="${id}" class="${view === id ? 'on' : ''} ${id === 'settings' ? 'last' : ''}">${icon}${text}</button>`).join('')}</nav>`;
@@ -513,12 +605,12 @@ const closeButton = (go) => `<button class="round" data-go="${go}" aria-label="V
 const instrument = (from) => `<div class="big" style="left:${sideLeft() + 12}px;top:${from}px">${xylophone(G.W - sideLeft() - sideRight() - 24, G.H - from - Math.max(27, G.bottom + 8))}</div>`;
 
 const VIEWS = {
-  gift: () => `<div class="gift" role="button" tabindex="0" aria-label="Abrir o presente">
+  gift: () => `<div class="gift ${giftOpenedAt ? 'tap-1 tap-2 open' : ''}" role="button" tabindex="0" aria-label="Abrir o presente">
       <div class="snow" aria-hidden="true">${Array.from({ length: 24 }, () => { const size = 6 + Math.random() * 12; return `<i style="width:${size}px;height:${size}px;left:${Math.random() * 100}%;--time:${(7 + Math.random() * 7) * (G.tall ? 1.6 : 1)}s;--delay:${-Math.random() * 14}s"></i>`; }).join('')}</div>
       <p class="gift-hello">Feliz Natal${name ? `,<br>${safeText(name)}` : ''}!</p>
       <div class="gift-wrap"><div class="gift-bars" aria-hidden="true">${BARS.map((b, i) => `<i style="background:${b.color};height:${100 - i * 5}%;--i:${i}"></i>`).join('')}</div>${GIFT}<div class="gift-tag">${name ? `Para ${name === giftName ? 'a ' : ''}${safeText(name)}` : '♥'}</div></div></div>`,
 
-  // Who plays: a name, and one of the animals or a character of their own.
+  // Who plays: a name, and a character of their own or one of the animals.
   profile() {
     const first = !store.get('ready') && !giftName;
     const mine = draftPerson
@@ -526,7 +618,7 @@ const VIEWS = {
       : `<button class="add" data-do="maker" aria-label="Criar um boneco">${ICONS.plus}<span>Criar</span></button>`;
     return `<div class="sheet scroll">${first ? '' : closeButton('songs')}<h2>Quem vai tocar?</h2>
       <div class="ask"><input type="text" id="who" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Nome" placeholder="Nome" value="${safeText(draftName)}"><button class="cta" data-do="ready">${ICONS.check}${first ? 'Começar' : 'Guardar'}</button></div>
-      <div class="faces">${mine}${Object.entries(AVATARS).map(([id, a]) => `<button data-avatar="${id}" aria-label="${a.name}" aria-pressed="${id === draft}">${portrait(id)}</button>`).join('')}</div></div>`;
+      <div class="faces">${readyPerson ? `<button data-avatar="ready" aria-label="${safeText(giftName)}" aria-pressed="${draft === 'ready'}">${portrait('ready')}</button>` : ''}${mine}${Object.entries(AVATARS).map(([id, a]) => `<button data-avatar="${id}" aria-label="${a.name}" aria-pressed="${id === draft}">${portrait(id)}</button>`).join('')}</div></div>`;
   },
 
   // Making a character: every choice is shown on the character itself.
@@ -550,12 +642,14 @@ const VIEWS = {
 
   play() {
     // Sideways, the xylophone takes most of the height.
-    const deck = G.tall ? Math.round(clamp(190, G.H * 0.27, 250)) + G.bottom : G.H - 148;
-    const width = G.W - sideLeft() - sideRight() - 24;
+    const deck = G.tall ? Math.round(clamp(190, G.H * 0.27, 250)) + G.bottom : G.H - 158;
+    const width = G.W - sideLeft() - sideRight() - 24, high = deck - 18 - Math.max(20, G.bottom + 8);
+    // The notes appear just below the words.
+    const from = topBar() + (G.tall ? (wordsOn ? 160 : 74) : wordsOn ? 52 : 6);
     return `<div class="flow"></div>${closeButton('songs')}
       <div class="pills"><button class="round-b slower ${slow ? 'on' : ''}" data-do="slow" aria-label="Mais devagar" aria-pressed="${slow}">${ICONS.slow}</button><button class="round-b" data-do="hear" aria-label="Ouvir">${ICONS.speaker}</button></div>
-      <div class="scene" style="bottom:${deck}px">${G.tall ? `<div class="hero">${ART[song.art]}</div>` : ''}${wordsOn ? '<p class="words"></p>' : ''}<div class="beads" aria-hidden="true"></div></div>
-      <div class="deck" style="height:${deck}px;padding-left:${sideLeft() + 12}px">${xylophone(width, deck - 18 - Math.max(20, G.bottom + 8), { names: false })}${MALLET}</div>`;
+      <div class="scene" style="bottom:${deck}px">${G.tall ? `<div class="hero">${ART[song.art]}</div>` : ''}${wordsOn ? '<p class="words"></p>' : ''}</div>
+      <div class="deck" style="height:${deck}px;padding-left:${sideLeft() + 12}px">${xylophone(width, high, { names: false })}<div class="sky" style="top:${from - (G.H - deck)}px;height:${G.H - deck + 18 - from + high}px" aria-hidden="true"></div>${MALLET}</div>`;
   },
 
   done() {
@@ -568,7 +662,7 @@ const VIEWS = {
 
   free: () => `${closeButton('songs')}<div class="pills"><button class="pill" data-go="create">${ICONS.record}Gravar</button></div>${instrument(topBar() + 62)}`,
 
-  create: () => `${closeButton('songs')}<div class="tape" id="tape"></div><div class="pills tools"><button class="pill" data-do="undo">${ICONS.undo}Desfazer</button><button class="pill" data-do="replay">${ICONS.play}Ouvir</button><button class="pill good" data-do="keep">${ICONS.check}Guardar</button></div>${instrument(topBar() + (G.tall ? 124 : 62))}`,
+  create: () => `${closeButton('songs')}<div class="tape" id="tape"></div><div class="pills tools"><button class="pill" data-do="undo">${ICONS.undo}Desfazer</button><button class="pill" data-do="replay">${timer ? `${ICONS.stop}Parar` : `${ICONS.play}Ouvir`}</button><button class="pill good" data-do="keep">${ICONS.check}Guardar</button></div>${instrument(topBar() + (G.tall ? 124 : 62))}`,
 
   save: () => `<div class="sheet scroll">${closeButton('create')}<h2>Guardar a música</h2>
       <div class="ask"><input type="text" id="song-name" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="Nome da música" placeholder="A minha música ${mySongs.length + 1}"><button class="cta" data-do="save">${ICONS.check}Guardar</button></div>
@@ -679,7 +773,7 @@ const DO = {
   maker() {
     draftName = $('#who').value;
     $('#who').blur();
-    making = { ...(draftPerson ?? FIRST_PERSON) };
+    making = { ...(draftPerson ?? readyPerson ?? FIRST_PERSON) };
     show('maker');
   },
   made() { draftPerson = making; draft = 'person'; show('profile'); },
@@ -739,7 +833,8 @@ stage.addEventListener('pointerdown', (e) => {
   if (view === 'gift') { tapGift(); return; }
   const bar = barUnder(e);
   if (view === 'play') {
-    if (bar !== null || !e.target.closest('.deck')) player.press(bar);
+    const above = e.clientY < viewBox.querySelector('.xylo').getBoundingClientRect().top; // also a note resting on its bar
+    if (bar !== null || above || !e.target.closest('.deck')) player.press(bar);
   } else if (bar !== null && (view === 'free' || view === 'create')) {
     fingers.set(e.pointerId, { bar });
     strike(bar);
