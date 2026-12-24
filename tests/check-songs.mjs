@@ -2,7 +2,7 @@
 // Run from the XiloApp folder:  node tests/check-songs.mjs
 
 import { CONFIG, PAINTS } from '../app/config.js';
-import { SONGS, THEMES, NOTE_NAMES } from '../app/songs.js';
+import { SONGS, STEPS, THEMES, NOTE_NAMES } from '../app/songs.js';
 import { ART } from '../app/art.js';
 
 const bars = CONFIG.bars.map((b) => b.note);
@@ -42,6 +42,11 @@ for (const song of SONGS) {
   const notes = song.parts.flat(2);
   const used = bars.filter((b) => notes.some((n) => n.note === b));
   console.log(`[${song.theme}] ${song.title}: ${song.parts.length} parts, ${notes.length} notes, uses ${used.join(' ')}`);
+}
+
+for (const step of STEPS) {
+  if (step.song && !SONGS.some((s) => s.id === step.song)) problems.push(`learning step: no song called "${step.song}"`);
+  for (const note of step.notes?.split(' ') ?? []) if (!bars.includes(note)) problems.push(`${step.title}: ${note} is not on the xylophone`);
 }
 
 if (problems.length) {

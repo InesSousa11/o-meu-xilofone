@@ -428,6 +428,23 @@ const SOURCE = [
   },
 ];
 
+// ---------------------------------------------------------------
+//  "APRENDER": small steps, from one colour to whole songs.
+//  A step is either `notes` to practise or the id of a `song`.
+//  While practising, the app shows the name of each bar's colour.
+// ---------------------------------------------------------------
+export const STEPS = [
+  { id: 'step-1', title: 'Uma cor', notes: 'C C C C C C' },
+  { id: 'step-2', title: 'Duas cores', notes: 'C C D D C D C D' },
+  { id: 'step-3', title: 'Três cores', notes: 'C C D D E E C D E' },
+  { song: 'pao' },
+  { id: 'step-5', title: 'Cinco cores', notes: 'C D E F G G F E D C' },
+  { song: 'balao' },
+  { id: 'step-8', title: 'Todas as cores', notes: "C D E F G A B C' C' B A G F E D C" },
+  { song: 'patinhos' },
+  { song: 'estrelinha' },
+];
+
 export function parseLine(text) {
   return text.split('|').map((chunk) => {
     const match = chunk.trim().match(/^([A-G]'?)(?::([\d.]+))?(?:\s+(.+))?$/);

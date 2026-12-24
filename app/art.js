@@ -269,22 +269,30 @@ export const ART = {
 
 const line = (d, w = 8) =>
   `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const icon = (body) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const solid = (body) => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${body}</svg>`;
 
 export const ICONS = {
-  home: svg(`<path d="M14 48 L50 16 L86 48 V80 Q86 86 80 86 H60 V62 H40 V86 H20 Q14 86 14 80Z" fill="currentColor" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>`, '0 0 100 100'),
-  gear: svg(`<g fill="currentColor">${[0, 45, 90, 135].map((a) => `<rect x="42" y="10" width="16" height="80" rx="6" transform="rotate(${a} 50 50)"/>`).join('')}<circle cx="50" cy="50" r="28"/></g><circle cx="50" cy="50" r="12" fill="var(--hole, #FFF6E6)"/>`, '0 0 100 100'),
-  ear: svg(line('M30 42 C30 22 44 12 58 14 C76 16 82 34 76 48 C71 60 60 62 60 74 C60 86 44 92 36 80') + line('M45 44 C45 34 52 29 58 31 C66 34 65 46 56 50'), '0 0 100 100'),
-  mallet: svg(`<path d="M40 60 L84 16" stroke="#8A5433" stroke-width="9" stroke-linecap="round"/><circle cx="32" cy="68" r="21" fill="#5E3823"/><path d="M20 64 C21 57 26 53 32 52" fill="none" stroke="#A9744F" stroke-width="5" stroke-linecap="round"/>`, '0 0 100 100'),
-  again: svg(line('M78 34 A34 34 0 1 0 84 56', 10) + line('M80 12 V36 H56', 10), '0 0 100 100'),
-  next: svg(line('M16 50 H82 M56 22 L84 50 L56 78', 11), '0 0 100 100'),
+  path: icon('<circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7.5"/>'),
+  songs: icon('<circle cx="6.5" cy="17.5" r="3"/><circle cx="17" cy="15.5" r="3"/><path d="M9.5 17.5V6L20 4v11.5"/>'),
+  xylo: icon('<path d="M4 4v16M9.3 5.5v13M14.7 7v10M20 8.500v7" stroke-width="3.4"/>'),
+  gear: icon('<circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="1.6"/><path stroke-width="3.4" d="M12 3.2v2M12 18.8v2M3.2 12h2M18.8 12h2M5.8 5.8l1.3 1.3M16.9 16.9l1.3 1.3M18.2 5.8l-1.300 1.3M7.1 16.9l-1.3 1.3"/>'),
+  play: solid('<path d="M7 4.5v15L20 12z"/>'),
+  stop: solid('<rect x="5" y="5" width="14" height="14" rx="3"/>'),
+  check: icon('<path d="M4.500 12.5l5 5L20 7" stroke-width="3.6"/>'),
+  close: icon('<path d="M5 5l14 14M19 5L5 19" stroke-width="3"/>'),
+  speaker: icon('<path d="M4 9.5v5h3.5L13 19V5L7.5 9.5zM16.5 9a4 4 0 0 1 0 6"/>'),
+  heart: solid('<path d="M12 20.500C5 16 2.500 12.300 2.500 8.800 2.500 6 4.600 3.800 7.300 3.800 9.400 3.800 11 4.900 12 6.700 13 4.900 14.600 3.800 16.700 3.800 19.400 3.800 21.500 6 21.500 8.800 21.500 12.300 19 16 12 20.500z"/>'),
+  record: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#E5383B"/></svg>',
+  undo: icon('<path d="M9 6L4 11l5 5M4 11h10a5.5 5.5 0 0 1 0 11h-2" stroke-width="2.6"/>'),
+  again: icon('<path d="M19.5 12a7.5 7.5 0 1 1-2.300-5.400M20 3.5V8h-4.500" stroke-width="2.8"/>'),
+  plus: icon('<path d="M12 4v16M4 12h16" stroke-width="3"/>'),
+  text: icon('<path d="M4 6h16M4 12h10M4 18h13"/>'),
+  gift: icon('<path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5C9 7.5 7 6.5 7.5 4.7S11 4 12 7.5c1-3.5 4-4.6 4.5-2.8S15 7.5 12 7.5"/>'),
+  slow: icon('<path d="M4 16a8 8 0 1 1 16 0M12 16l-4-3.5"/>'),
+  trash: icon('<path d="M4 7h16M9.500 7V4.500h5V7M6 7l1 13h10l1-13M10.500 11v5.500M13.500 11v5.500" stroke-width="2.2"/>'),
   share: svg(line('M50 62 V12 M32 29 L50 11 L68 29', 7) + line('M34 42 H22 V88 H78 V42 H66', 7), '0 0 100 100'),
   add: svg(`<rect x="14" y="14" width="72" height="72" rx="18" fill="none" stroke="currentColor" stroke-width="7"/>` + line('M50 34 V66 M34 50 H66', 7), '0 0 100 100'),
-  back: svg(line('M84 50 H18 M44 22 L16 50 L44 78', 11), '0 0 100 100'),
-  plus: svg(line('M50 16 V84 M16 50 H84', 14), '0 0 100 100'),
-  listen: svg(`<path d="M30 18 L82 50 L30 82Z" fill="currentColor" stroke="currentColor" stroke-width="10" stroke-linejoin="round"/>`, '0 0 100 100'),
-  stop: svg(`<rect x="22" y="22" width="56" height="56" rx="12" fill="currentColor"/>`, '0 0 100 100'),
-  undo: svg(line('M34 20 L12 50 L34 80 H80 Q90 80 90 70 V30 Q90 20 80 20Z', 8) + line('M46 38 L70 62 M70 38 L46 62', 8), '0 0 100 100'),
-  trash: svg(line('M16 28 H84 M38 28 V16 H62 V28 M26 28 L31 86 H69 L74 28 M43 44 V70 M57 44 V70', 8), '0 0 100 100'),
   tick: svg(line('M20 54 L42 76 L82 28', 11), '0 0 100 100'),
 };
 

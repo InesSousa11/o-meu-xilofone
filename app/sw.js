@@ -7,7 +7,7 @@
 const CACHE = 'xilofone';
 const FILES = [
   './', 'style.css', 'app.js', 'config.js', 'songs.js', 'art.js', 'audio.js',
-  'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+  'fonts/outfit.woff2', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
 // All or nothing, so the saved copy never mixes old and new files.
